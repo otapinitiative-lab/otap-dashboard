@@ -10,497 +10,308 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap">
 <style>
 /* ═══════════════════════════════════════════════════════════════
-   OTAP DASHBOARD — Phase 6
-   One window: OSINT Lookup + Report Builder, switched from a left rail.
-   Map Mode, Google Sheets intel feed, ticker, activity feed, mind map,
-   chart panel, theme switcher and html2canvas export removed.
-   Visual language: OTAP General Style Guide v1.0 (2 Dec 2026).
+   OTAP DASHBOARD — Phase 7: Research & Grant Proposal Dashboard
+   01 Opportunities · 02 Proposal Builder · 03 Library
+   Data: "OTAP Grants Pipeline" Google Sheet via Apps Script.
+   Visual language: OTAP General Style Guide v1.0.
    ═══════════════════════════════════════════════════════════════ */
 
-/* ── TOKENS (Style Guide §03, §04, §06, §16) ── */
 :root {
-  --bg:            #030303;
-  --panel:         #0a0a0a;
-  --panel-raised:  #101416;
-  --panel-hover:   #141414;
-  --white:         #f9f9f9;
-  --muted:         rgba(249,249,249,.72);
-  --secondary:     rgba(249,249,249,.68);
-  --meta:          rgba(249,249,249,.48);
-  --line:          rgba(255,255,255,.10);
-  --line-strong:   rgba(255,255,255,.14);
-  --accent:        #1eb8ff;
-  --accent-wash:   rgba(30,184,255,.06);
-  --accent-line:   rgba(30,184,255,.30);
-  /* Supporting colours — used sparingly, always with a text label */
-  --gold:          #c5a267;  /* editorial distinction · needs attention */
-  --gold-wash:     rgba(197,162,103,.07);
-  --gold-line:     rgba(197,162,103,.35);
-  --teal:          #00c9b8;  /* clean result */
-  --teal-line:     rgba(0,201,184,.35);
-  --alert:         #e5675f;  /* findings that need action */
-  --alert-wash:    rgba(229,103,95,.07);
-  --alert-line:    rgba(229,103,95,.35);
+  --bg:#030303; --panel:#0a0a0a; --panel-raised:#101416; --panel-hover:#141414;
+  --white:#f9f9f9; --muted:rgba(249,249,249,.72); --secondary:rgba(249,249,249,.68); --meta:rgba(249,249,249,.48);
+  --line:rgba(255,255,255,.10); --line-strong:rgba(255,255,255,.14);
+  --accent:#1eb8ff; --accent-wash:rgba(30,184,255,.06); --accent-line:rgba(30,184,255,.30);
+  --gold:#c5a267; --gold-wash:rgba(197,162,103,.07); --gold-line:rgba(197,162,103,.35);
+  --teal:#00c9b8; --teal-line:rgba(0,201,184,.35);
+  --alert:#e5675f; --alert-wash:rgba(229,103,95,.07); --alert-line:rgba(229,103,95,.35);
+  --serif:"PT Serif", Georgia, "Times New Roman", serif;
+  --ui:Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius:3px; --ease:180ms ease; --rail-w:236px;
+}
+*, *::before, *::after { box-sizing:border-box; }
+html, body { margin:0; height:100%; }
+body { background:var(--bg); color:var(--white); font:14px/1.55 var(--ui); -webkit-font-smoothing:antialiased; }
+[hidden] { display:none !important; }
+button, input, select, textarea { font:inherit; color:inherit; }
+a { color:var(--accent); text-underline-offset:3px; }
+h1, h2, h3, p, ul, ol, dl, dd { margin:0; }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 
-  --serif: "PT Serif", Georgia, "Times New Roman", serif;
-  --ui:    Geneva, "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono:  ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius: 3px;
-  --ease: 180ms ease;
-  --rail-w: 252px;
-}
+.eyebrow { font-size:11px; line-height:1.4; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+.meta { font-size:11px; line-height:1.4; letter-spacing:.12em; text-transform:uppercase; color:var(--meta); }
 
-*, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body {
-  background: var(--bg);
-  color: var(--white);
-  font: 14px/1.55 var(--ui);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-[hidden] { display: none !important; }
-button, input, select, textarea { font: inherit; color: inherit; }
-a { color: var(--accent); }
-h1, h2, h3, p { margin: 0; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
-}
+/* ── Buttons (Style Guide §09) ── */
+.btn { display:inline-flex; align-items:center; justify-content:center; gap:10px; min-height:44px; padding:12px 20px;
+  border:1px solid var(--line-strong); border-radius:var(--radius); background:rgba(255,255,255,.02); color:var(--white);
+  font-size:11px; line-height:1.2; letter-spacing:.11em; text-transform:uppercase; text-decoration:none; white-space:nowrap; cursor:pointer;
+  transition:border-color var(--ease), color var(--ease), background-color var(--ease), transform var(--ease); }
+.btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); transform:translateY(-2px); }
+.btn:disabled { opacity:.4; cursor:not-allowed; }
+.btn[aria-busy="true"] { cursor:progress; animation:pulse 1.2s ease-in-out infinite; }
+.btn-primary { background:var(--accent); border-color:var(--accent); color:#030303; }
+.btn-primary:hover:not(:disabled) { background:transparent; color:var(--accent); }
+.btn-sm { min-height:36px; padding:8px 14px; }
+.btn-xs { min-height:30px; padding:5px 10px; font-size:10px; }
+.btn-ghost { background:transparent; border-color:transparent; color:var(--secondary); }
+.btn-ghost:hover:not(:disabled) { border-color:var(--line-strong); color:var(--white); transform:none; }
+.btn-block { width:100%; }
+.icon-btn { display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:28px; height:28px; padding:0;
+  border:1px solid transparent; border-radius:var(--radius); background:transparent; color:var(--meta); font-size:15px; line-height:1; cursor:pointer;
+  transition:color var(--ease), border-color var(--ease); }
+.icon-btn:hover { color:var(--alert); border-color:var(--alert-line); }
 
-/* ── TYPE PRIMITIVES ── */
-.eyebrow {
-  font-size: 11px; line-height: 1.4; letter-spacing: .14em;
-  text-transform: uppercase; color: var(--accent);
-}
-.meta {
-  font-size: 11px; line-height: 1.4; letter-spacing: .12em;
-  text-transform: uppercase; color: var(--meta);
-}
+.badge { display:inline-flex; align-items:center; flex-shrink:0; padding:3px 8px; border:1px solid var(--line-strong); border-radius:var(--radius);
+  font-size:10px; line-height:1.3; letter-spacing:.12em; text-transform:uppercase; color:var(--secondary); white-space:nowrap; }
+.badge.accent { color:var(--accent); border-color:var(--accent-line); background:var(--accent-wash); }
+.badge.strong { color:var(--white); border-color:rgba(255,255,255,.28); }
+.badge.dim { color:var(--meta); border-color:var(--line); }
+.badge.ok { color:var(--teal); border-color:var(--teal-line); }
+.badge.warn { color:var(--gold); border-color:var(--gold-line); background:var(--gold-wash); }
+@keyframes pulse { 50% { opacity:.45; } }
 
-/* ── BUTTONS (Style Guide §09) ── */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-  min-height: 44px; padding: 12px 20px;
-  border: 1px solid var(--line-strong); border-radius: var(--radius);
-  background: rgba(255,255,255,.02); color: var(--white);
-  font-size: 11px; line-height: 1.2; letter-spacing: .11em; text-transform: uppercase;
-  text-decoration: none; white-space: nowrap; cursor: pointer;
-  transition: border-color var(--ease), color var(--ease), background-color var(--ease), transform var(--ease);
-}
-.btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
-.btn:disabled { opacity: .4; cursor: not-allowed; }
-.btn[aria-busy="true"] { cursor: progress; animation: pulse 1.2s ease-in-out infinite; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #030303; }
-.btn-primary:hover:not(:disabled) { background: transparent; color: var(--accent); }
-.btn-sm { min-height: 36px; padding: 8px 14px; }
-.btn-ghost { background: transparent; border-color: transparent; color: var(--secondary); }
-.btn-ghost:hover:not(:disabled) { border-color: var(--line-strong); color: var(--white); transform: none; }
-.btn-block { width: 100%; }
+/* ── Forms (Style Guide §14) ── */
+.field { margin:0 0 16px; }
+.field-label { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px;
+  font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--secondary); }
+.field-tag { font-size:11px; letter-spacing:.02em; text-transform:none; color:var(--meta); }
+.field-hint { margin:-2px 0 8px; font-size:13px; line-height:1.5; color:var(--secondary); }
+.input, .select { display:block; width:100%; min-height:44px; padding:10px 12px; background:var(--bg); color:var(--white);
+  border:1px solid var(--line-strong); border-radius:var(--radius); font-size:14px; transition:border-color var(--ease), box-shadow var(--ease); }
+.select { appearance:none; padding-right:30px; cursor:pointer;
+  background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E") no-repeat right 12px center; }
+.input::placeholder { color:rgba(249,249,249,.38); }
+.input:focus, .select:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-wash); }
+.input.mono { font-family:var(--mono); font-size:13px; }
+input[type="date"].input { color-scheme:dark; }
+.check { display:inline-flex; align-items:flex-start; gap:10px; min-height:24px; font-size:13px; line-height:1.5; color:var(--muted); cursor:pointer; }
+.check input { width:16px; height:16px; margin:2px 0 0; flex-shrink:0; accent-color:var(--accent); }
+.prose { display:block; width:100%; min-height:140px; padding:14px 16px; resize:vertical; background:var(--bg); color:var(--white);
+  border:1px solid var(--line-strong); border-radius:var(--radius); font-family:var(--serif); font-size:16px; line-height:1.65;
+  transition:border-color var(--ease), box-shadow var(--ease); }
+.prose.sm { min-height:84px; font-size:15px; }
+.prose::placeholder { color:rgba(249,249,249,.34); }
+.prose:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-wash); }
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+.wc { font-size:11px; letter-spacing:.04em; color:var(--meta); text-transform:none; }
+.wc.ok { color:var(--teal); } .wc.over { color:var(--gold); }
 
-.icon-btn {
-  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 28px; height: 28px; padding: 0;
-  border: 1px solid transparent; border-radius: var(--radius);
-  background: transparent; color: var(--meta); font-size: 15px; line-height: 1; cursor: pointer;
-  transition: color var(--ease), border-color var(--ease);
-}
-.icon-btn:hover { color: var(--alert); border-color: var(--alert-line); }
+/* ── Screens ── */
+.screen { display:none; } .screen.active { display:flex; } #screen-app.active { display:grid; }
 
-/* ── BADGES ── */
-.badge {
-  display: inline-flex; align-items: center; flex-shrink: 0;
-  padding: 3px 8px; border: 1px solid var(--line-strong); border-radius: var(--radius);
-  font-size: 10px; line-height: 1.3; letter-spacing: .12em; text-transform: uppercase;
-  color: var(--secondary); white-space: nowrap;
-}
-.badge.accent  { color: var(--accent); border-color: var(--accent-line); background: var(--accent-wash); }
-.badge.ok      { color: var(--teal);   border-color: var(--teal-line); }
-.badge.alert   { color: var(--alert);  border-color: var(--alert-line); background: var(--alert-wash); }
-.badge.warn    { color: var(--gold);   border-color: var(--gold-line);  background: var(--gold-wash); }
-.badge.running { color: var(--accent); border-color: var(--accent-line); animation: pulse 1.2s ease-in-out infinite; }
-@keyframes pulse { 50% { opacity: .45; } }
+/* ── Login ── */
+#screen-login { position:relative; min-height:100vh; min-height:100dvh; align-items:center; justify-content:center; padding:24px; overflow:hidden; }
+.grid-bg { position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
+  background-size:44px 44px; -webkit-mask-image:radial-gradient(ellipse at center, #000 25%, transparent 72%); mask-image:radial-gradient(ellipse at center, #000 25%, transparent 72%); }
+.login-card { position:relative; width:100%; max-width:480px; padding:40px 36px 28px; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); }
+.login-card::before { content:""; position:absolute; top:-1px; left:-1px; right:-1px; height:2px; background:var(--accent); border-radius:var(--radius) var(--radius) 0 0; }
+.login-title { margin:10px 0 8px; font-family:var(--serif); font-weight:400; font-size:clamp(28px,4vw,36px); line-height:1.1; letter-spacing:-.01em; }
+.login-deck { margin-bottom:28px; font-family:var(--serif); font-size:16px; line-height:1.6; color:var(--muted); }
+.login-error { min-height:20px; margin:8px 0 12px; font-size:13px; color:var(--alert); }
+.login-foot { margin-top:24px; padding-top:16px; border-top:1px solid var(--line); }
 
-/* ── FORMS (Style Guide §14) ── */
-.field { margin: 0 0 16px; }
-.field-label {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  margin-bottom: 6px;
-  font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--secondary);
-}
-.field-tag { font-size: 11px; letter-spacing: .02em; text-transform: none; color: var(--meta); }
-.input {
-  display: block; width: 100%; min-height: 44px; padding: 10px 12px;
-  background: var(--bg); color: var(--white);
-  border: 1px solid var(--line-strong); border-radius: var(--radius);
-  font-size: 14px;
-  transition: border-color var(--ease), box-shadow var(--ease);
-}
-.input::placeholder { color: rgba(249,249,249,.38); }
-.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
-.input.mono { font-family: var(--mono); font-size: 13px; letter-spacing: .02em; }
-input[type="date"].input { color-scheme: dark; }
-.check {
-  display: inline-flex; align-items: center; gap: 10px; min-height: 24px;
-  font-size: 13px; color: var(--muted); cursor: pointer;
-}
-.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-.check input:disabled + span { opacity: .5; }
+/* ── Shell ── */
+#screen-app { grid-template-columns:var(--rail-w) minmax(0,1fr); height:100vh; height:100dvh; }
+.rail { display:flex; flex-direction:column; min-height:0; overflow-y:auto; background:var(--panel); border-right:1px solid var(--line); }
+.rail-brand { padding:24px 22px 18px; border-bottom:1px solid var(--line); }
+.rail-title { margin-top:6px; font-family:var(--serif); font-size:22px; line-height:1.2; }
+.rail-operator { display:grid; gap:6px; padding:16px 22px; border-bottom:1px solid var(--line); }
+.rail-op-row { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.rail-op-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rail-nav { display:flex; flex-direction:column; padding:10px 0; border-bottom:1px solid var(--line); }
+.rail-tab { display:grid; grid-template-columns:26px 1fr; gap:0 10px; align-items:start; width:100%; min-height:58px; padding:12px 22px 12px 20px;
+  border:0; border-left:2px solid transparent; background:transparent; color:var(--muted); text-align:left; cursor:pointer;
+  transition:background-color var(--ease), border-color var(--ease), color var(--ease); }
+.rail-tab:hover { background:var(--panel-hover); color:var(--white); }
+.rail-tab[aria-selected="true"] { border-left-color:var(--accent); background:var(--accent-wash); color:var(--white); }
+.rail-tab-idx { padding-top:2px; font-family:var(--mono); font-size:11px; color:var(--meta); }
+.rail-tab[aria-selected="true"] .rail-tab-idx { color:var(--accent); }
+.rail-tab-name { display:block; font-size:14px; line-height:1.3; }
+.rail-tab-sub { display:block; margin-top:2px; font-size:12px; color:var(--meta); }
+.rail-note { padding:16px 22px; font-size:12px; line-height:1.55; color:var(--meta); }
+.rail-foot { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding:14px 16px 18px; border-top:1px solid var(--line); }
 
-/* ── SCREENS ── */
-.screen { display: none; }
-.screen.active { display: flex; }
-#screen-app.active { display: grid; }
+.main { position:relative; display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.panel { position:relative; display:flex; flex-direction:column; flex:1; min-height:0; }
+.panel-head { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:16px 24px; padding:22px 28px 18px; border-bottom:1px solid var(--line); }
+.panel-head > div:first-child { min-width:0; }
+.panel-title { margin:6px 0 4px; font-family:var(--serif); font-weight:400; font-size:clamp(22px,2.4vw,28px); line-height:1.2; overflow-wrap:anywhere; }
+.panel-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.result-line { padding:10px 28px; border-bottom:1px solid var(--line); background:var(--panel); font-size:13px; color:var(--muted); }
+.warn-text { color:var(--gold); }
+.scroll { flex:1; min-height:0; overflow-y:auto; }
+.state { display:flex; flex-direction:column; align-items:flex-start; gap:10px; max-width:560px; margin:48px 28px; padding:20px;
+  border:1px solid var(--line); border-left:2px solid var(--gold); border-radius:var(--radius); background:var(--panel); font-size:14px; line-height:1.6; color:var(--muted); }
+.state.loading { border-left-color:var(--accent-line); }
+.state-title { font-family:var(--serif); font-size:18px; color:var(--white); }
 
-/* ═══════════════════════════════
-   LOGIN
-   ═══════════════════════════════ */
-#screen-login {
-  position: relative; min-height: 100vh; min-height: 100dvh;
-  align-items: center; justify-content: center; padding: 24px; overflow: hidden;
-}
-.grid-bg {
-  position: absolute; inset: 0; pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
-          mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
-}
-.login-card {
-  position: relative; width: 100%; max-width: 480px;
-  padding: 40px 36px 28px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-}
-.login-card::before {
-  content: ""; position: absolute; top: -1px; left: -1px; right: -1px; height: 2px;
-  background: var(--accent); border-radius: var(--radius) var(--radius) 0 0;
-}
-.login-title {
-  margin: 10px 0 8px;
-  font-family: var(--serif); font-weight: 400;
-  font-size: clamp(28px, 4vw, 36px); line-height: 1.1; letter-spacing: -.01em;
-}
-.login-deck { margin-bottom: 28px; font-family: var(--serif); font-size: 16px; line-height: 1.6; color: var(--muted); }
-.login-error { min-height: 20px; margin: 8px 0 12px; font-size: 13px; color: var(--alert); }
-.login-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
+/* ═══ 01 OPPORTUNITIES ═══ */
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:12px 28px; border-bottom:1px solid var(--line); }
+.toolbar .input, .toolbar .select { width:auto; min-height:36px; padding-top:6px; padding-bottom:6px; font-size:13px; }
+.toolbar .search { flex:1 1 220px; min-width:180px; }
+.toolbar .count { margin-left:auto; }
+.opp-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(360px,440px); flex:1; min-height:0; }
+.opp-list { min-height:0; overflow-y:auto; border-right:1px solid var(--line); }
+.opp-row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 16px; width:100%; padding:14px 28px 14px 26px;
+  border:0; border-left:2px solid transparent; border-bottom:1px solid var(--line); background:none; color:inherit; text-align:left; cursor:pointer;
+  transition:background-color var(--ease); }
+.opp-row:hover { background:var(--panel-hover); }
+.opp-row[aria-current="true"] { background:var(--accent-wash); border-left-color:var(--accent); }
+.opp-name { display:block; font-family:var(--serif); font-size:16px; line-height:1.3; }
+.opp-sub { display:block; margin-top:3px; font-size:12px; color:var(--secondary); }
+.opp-side { display:flex; flex-direction:column; align-items:flex-end; gap:6px; text-align:right; }
+.dl { font-size:13px; white-space:nowrap; }
+.dl-sub { display:block; font-size:11px; color:var(--meta); }
+.dl.soon { color:var(--alert); } .dl.near { color:var(--gold); } .dl.open { color:var(--teal); } .dl.dim { color:var(--meta); }
+.opp-empty { padding:32px 28px; color:var(--secondary); }
 
-/* ═══════════════════════════════
-   APP SHELL
-   ═══════════════════════════════ */
-#screen-app {
-  grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  height: 100vh; height: 100dvh;
-}
+.opp-detail { min-height:0; overflow-y:auto; padding:22px 24px 48px; background:var(--panel); }
+.opp-back { display:none; margin-bottom:12px; }
+.detail-title { margin:6px 0 2px; font-family:var(--serif); font-weight:400; font-size:22px; line-height:1.25; }
+.detail-links { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:center; margin-top:10px; font-size:13px; }
+.facts { display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; margin:18px 0 4px; }
+.fact-k, .block-k { font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--meta); }
+.fact-v { margin-top:3px; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.block { margin-top:14px; }
+.block-v { margin-top:3px; font-size:14px; line-height:1.6; color:var(--muted); white-space:pre-line; }
+.subhead { margin:26px 0 12px; padding-top:18px; border-top:1px solid var(--line); font-family:var(--serif); font-weight:400; font-size:18px; }
+.qual-hint { margin:-4px 0 10px; font-size:12px; color:var(--secondary); }
+.qual-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.05); font-size:13px; }
+.seg { display:inline-flex; border:1px solid var(--line-strong); border-radius:var(--radius); overflow:hidden; }
+.seg button { min-height:30px; padding:0 9px; border:0; border-left:1px solid var(--line); background:none; font-size:11px; color:var(--secondary); cursor:pointer; }
+.seg button:first-child { border-left:0; }
+.seg button:hover { color:var(--white); }
+.seg button[aria-pressed="true"] { background:var(--accent-wash); color:var(--accent); }
+.score { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin:14px 0 10px; font-size:13px; color:var(--secondary); }
+.score strong { font-family:var(--serif); font-weight:400; font-size:22px; color:var(--white); }
+.row-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end; }
+.row-actions .field { flex:1 1 150px; margin:0; }
 
-/* ── LEFT RAIL ── */
-.rail {
-  display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
-  background: var(--panel); border-right: 1px solid var(--line);
-}
-.rail-brand { padding: 24px 22px 18px; border-bottom: 1px solid var(--line); }
-.rail-title { margin-top: 6px; font-family: var(--serif); font-size: 22px; line-height: 1.2; }
-.rail-operator { display: grid; gap: 6px; padding: 16px 22px; border-bottom: 1px solid var(--line); }
-.rail-op-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.rail-op-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+/* ═══ 02 PROPOSAL BUILDER ═══ */
+.builder-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; padding:12px 28px; border-bottom:1px solid var(--line); }
+.builder-bar .select { width:auto; min-height:36px; padding-top:6px; padding-bottom:6px; font-size:13px; max-width:320px; }
+.builder-body { display:grid; grid-template-columns:minmax(0,1fr) 330px; flex:1; min-height:0; }
+.builder-main { min-height:0; overflow-y:auto; }
+.builder-form { max-width:840px; margin:0 auto; padding:24px 28px 72px; }
+.builder-side { min-height:0; overflow-y:auto; padding:20px 20px 48px; border-left:1px solid var(--line); background:var(--panel); }
+.setup { padding:18px 18px 4px; margin-bottom:8px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+.doctype-note { margin:4px 0 16px; font-size:13px; color:var(--secondary); }
+.section { display:grid; grid-template-columns:44px minmax(0,1fr); gap:0 16px; padding:26px 0; border-top:1px solid var(--line); }
+.section-num { padding-top:5px; font-family:var(--mono); font-size:12px; color:var(--accent); }
+.section-num small { display:block; margin-top:4px; font-size:10px; color:var(--meta); }
+.section-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:4px; }
+.section-title { font-family:var(--serif); font-weight:400; font-size:22px; line-height:1.2; }
+.section-intro { margin:2px 0 14px; font-size:13px; line-height:1.55; color:var(--secondary); }
+.callout { margin:0 0 14px; padding:10px 14px; border:1px solid var(--line); border-left:2px solid var(--gold); border-radius:var(--radius); background:var(--gold-wash); font-size:13px; line-height:1.55; color:var(--muted); }
+.callout.accent { border-left-color:var(--accent); background:var(--accent-wash); }
+.consider { margin:-4px 0 10px; font-size:13px; color:var(--secondary); }
+.consider summary { cursor:pointer; color:var(--secondary); list-style:none; }
+.consider summary::-webkit-details-marker { display:none; }
+.consider summary::before { content:"+ "; color:var(--meta); }
+.consider[open] summary::before { content:"− "; }
+.consider ul { margin:6px 0 0; padding-left:18px; line-height:1.6; }
+.example { margin:0 0 10px; padding:10px 14px; border:1px dashed var(--line-strong); border-radius:var(--radius); font-family:var(--serif); font-size:14px; line-height:1.6; color:var(--secondary); }
+.kv-list { display:grid; grid-template-columns:minmax(120px,max-content) minmax(0,1fr); gap:6px 16px; margin:0 0 14px; font-size:13px; }
+.kv-list dt { color:var(--meta); }
+.kv-list dd { overflow-wrap:anywhere; }
+.group-item { margin-bottom:10px; padding:14px 14px 2px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+.group-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.core-item { margin-bottom:12px; }
+.core-item .prose { margin-top:8px; }
+.computed { min-height:44px; padding:11px 12px; border:1px dashed var(--line-strong); border-radius:var(--radius); font-size:14px; color:var(--secondary); }
 
-.rail-nav { display: flex; flex-direction: column; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.rail-tab {
-  display: grid; grid-template-columns: 26px 1fr; gap: 0 10px; align-items: start;
-  width: 100%; min-height: 58px; padding: 12px 22px 12px 20px;
-  border: 0; border-left: 2px solid transparent; background: transparent;
-  color: var(--muted); text-align: left; cursor: pointer;
-  transition: background-color var(--ease), border-color var(--ease), color var(--ease);
-}
-.rail-tab:hover { background: var(--panel-hover); color: var(--white); }
-.rail-tab[aria-selected="true"] { border-left-color: var(--accent); background: var(--accent-wash); color: var(--white); }
-.rail-tab-idx { padding-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--meta); }
-.rail-tab[aria-selected="true"] .rail-tab-idx { color: var(--accent); }
-.rail-tab-name { display: block; font-size: 14px; line-height: 1.3; }
-.rail-tab-sub { display: block; margin-top: 2px; font-size: 12px; color: var(--meta); }
+.side-block { margin-bottom:22px; }
+.side-title { margin-bottom:8px; }
+.side-text { font-size:13px; line-height:1.6; color:var(--muted); }
+.checks { list-style:none; padding:0; display:grid; gap:4px; }
+.checks li button { display:grid; grid-template-columns:18px 1fr; gap:8px; width:100%; padding:7px 8px; border:0; border-radius:var(--radius); background:none;
+  color:var(--muted); text-align:left; font-size:13px; line-height:1.45; cursor:pointer; }
+.checks li button:hover { background:var(--panel-hover); color:var(--white); }
+.checks .ic { font-family:var(--mono); font-size:12px; }
+.checks .error .ic { color:var(--alert); } .checks .warn .ic { color:var(--gold); } .checks .info .ic { color:var(--accent); }
+.checks-ok { font-size:13px; color:var(--teal); }
+.checklist { display:grid; gap:8px; }
+.checklist .check { font-size:12.5px; }
 
-.rail-links { border-bottom: 1px solid var(--line); }
-.rail-links summary {
-  display: flex; align-items: center; justify-content: space-between;
-  min-height: 44px; padding: 12px 22px; list-style: none; cursor: pointer;
-}
-.rail-links summary::-webkit-details-marker { display: none; }
-.rail-links summary::after { content: "+"; color: var(--meta); font-size: 14px; }
-.rail-links[open] summary::after { content: "−"; }
-.link-list { list-style: none; margin: 0; padding: 0 12px 10px; }
-.link-item { display: flex; align-items: center; gap: 2px; }
-.link-item a {
-  flex: 1; min-width: 0; display: block; padding: 8px 10px;
-  border-radius: var(--radius); color: var(--white); text-decoration: none;
-  transition: background-color var(--ease);
-}
-.link-item a:hover { background: var(--panel-hover); }
-.link-name { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-.link-name .arrow { color: var(--meta); transition: color var(--ease); }
-.link-item a:hover .arrow { color: var(--accent); }
-.link-url { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--meta); }
-@media (hover: hover) {
-  .link-item .icon-btn { opacity: 0; transition: opacity var(--ease), color var(--ease), border-color var(--ease); }
-  .link-item:hover .icon-btn, .link-item:focus-within .icon-btn { opacity: 1; }
-}
-.ext-toggle { margin: 0 12px 12px; }
-.ext-form { display: grid; gap: 8px; padding: 6px 22px 16px; }
-.ext-form .input { min-height: 36px; padding: 7px 10px; font-size: 13px; }
+/* ═══ 03 LIBRARY ═══ */
+.library { max-width:920px; padding:24px 28px 64px; }
+.lib-section { margin-bottom:34px; }
+.lib-section > h2 { margin-bottom:12px; font-family:var(--serif); font-weight:400; font-size:20px; }
+.lib-note { margin-bottom:22px; font-size:13px; color:var(--secondary); }
+.lib-kv { display:grid; grid-template-columns:minmax(150px,max-content) minmax(0,1fr) auto; border-top:1px solid var(--line); }
+.lib-kv > * { padding:8px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.lib-kv dt { color:var(--meta); padding-right:16px; }
+.lib-kv dd { overflow-wrap:anywhere; }
+.lib-kv .copy-cell { padding-left:10px; }
+.lib-card { margin-bottom:12px; padding:16px 18px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); }
+.lib-card-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; margin-bottom:8px; }
+.lib-card-title { font-size:14px; }
+.lib-card-text { font-family:var(--serif); font-size:15px; line-height:1.65; color:var(--muted); white-space:pre-line; }
+.lib-table { width:100%; border-collapse:collapse; font-size:13px; }
+.lib-table th, .lib-table td { padding:9px 12px 9px 0; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; }
+.lib-table th { font-weight:400; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--meta); }
+.link-list { list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px,1fr)); gap:8px; }
+.link-list a { display:block; height:100%; padding:12px 14px; border:1px solid var(--line); border-radius:var(--radius); background:var(--panel); color:var(--white); text-decoration:none; transition:border-color var(--ease); }
+.link-list a:hover { border-color:var(--accent-line); }
+.link-name { display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.link-name .arrow { color:var(--meta); }
+.link-list a:hover .arrow { color:var(--accent); }
+.link-desc { display:block; margin-top:3px; font-size:12px; color:var(--meta); }
 
-.rail-foot {
-  display: flex; flex-wrap: wrap; gap: 6px;
-  margin-top: auto; padding: 14px 16px 18px; border-top: 1px solid var(--line);
-}
+/* ── Toast ── */
+.toast { position:fixed; left:50%; bottom:24px; z-index:100; max-width:min(560px, calc(100% - 32px)); padding:12px 18px;
+  background:var(--panel-raised); border:1px solid var(--line-strong); border-left:2px solid var(--accent); border-radius:var(--radius); font-size:13px;
+  opacity:0; transform:translate(-50%,12px); pointer-events:none; transition:opacity var(--ease), transform var(--ease); }
+.toast.show { opacity:1; transform:translate(-50%,0); }
+.toast.error { border-left-color:var(--alert); }
 
-/* ── MAIN PANELS ── */
-.main { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
-.panel { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
-.panel-head {
-  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px;
-  padding: 22px 28px 18px; border-bottom: 1px solid var(--line);
+/* ── Responsive (Style Guide §15) ── */
+@media (max-width:1100px) {
+  .builder-body { grid-template-columns:1fr; }
+  .builder-side { border-left:0; border-top:1px solid var(--line); }
+  .builder-main, .builder-side { overflow:visible; }
+  .builder-body { overflow-y:auto; }
 }
-.panel-head > div:first-child { min-width: 0; }
-.panel-title {
-  margin: 6px 0 4px;
-  font-family: var(--serif); font-weight: 400;
-  font-size: clamp(22px, 2.4vw, 28px); line-height: 1.2; overflow-wrap: anywhere;
+@media (max-width:900px) {
+  #screen-app { grid-template-columns:1fr; grid-template-rows:auto 1fr; height:auto; min-height:100dvh; }
+  .rail { overflow:visible; border-right:0; border-bottom:1px solid var(--line); }
+  .rail-brand { display:flex; align-items:baseline; gap:12px; padding:16px 18px 10px; border-bottom:0; }
+  .rail-title { margin:0; font-size:20px; }
+  .rail-operator { padding:0 18px 12px; border-bottom:0; }
+  .rail-nav { flex-direction:row; padding:0 8px; border-top:1px solid var(--line); }
+  .rail-tab { flex:1; grid-template-columns:auto 1fr; min-height:48px; padding:10px; border-left:0; border-bottom:2px solid transparent; }
+  .rail-tab[aria-selected="true"] { border-bottom-color:var(--accent); }
+  .rail-tab-sub, .rail-note { display:none; }
+  .rail-foot { margin-top:0; padding:10px 12px; border-top:0; }
+  .main { overflow:visible; }
+  .panel-head, .toolbar, .builder-bar { padding-left:18px; padding-right:18px; }
+  .result-line { padding:10px 18px; }
+  .scroll, .opp-list, .opp-detail, .builder-body { overflow:visible; }
+  .opp-body { grid-template-columns:1fr; }
+  .opp-body.show-detail .opp-list { display:none; }
+  .opp-body:not(.show-detail) .opp-detail { display:none; }
+  .opp-back { display:inline-flex; }
+  .opp-row { padding:14px 18px; }
+  .builder-form { padding:20px 18px 48px; }
+  .library { padding:20px 18px 48px; }
+  .state { margin:32px 18px; }
 }
-.panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.result-line { padding: 10px 28px; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 13px; color: var(--muted); }
-.result-line a { text-underline-offset: 3px; }
-.warn-text { color: var(--gold); }
-
-/* ═══════════════════════════════
-   OSINT LOOKUP
-   ═══════════════════════════════ */
-.osint-body { display: grid; grid-template-columns: 300px minmax(0, 1fr); flex: 1; min-height: 0; }
-.osint-form { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-right: 1px solid var(--line); }
-.osint-fields { flex: 1; overflow-y: auto; padding: 20px 20px 4px; }
-.osint-divider { height: 1px; margin: 4px 0 18px; background: var(--line); }
-.osint-actions { display: grid; gap: 8px; padding: 16px 20px 20px; border-top: 1px solid var(--line); }
-.queue { display: grid; gap: 4px; max-height: 168px; overflow-y: auto; padding-top: 6px; }
-.queue-item {
-  display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 10px;
-  border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px;
+@media (max-width:640px) {
+  .login-card { padding:32px 22px 22px; }
+  .grid2, .facts { grid-template-columns:1fr; }
+  .section { grid-template-columns:1fr; }
+  .section-num { padding:0 0 4px; }
+  .panel-actions, .panel-actions .btn { flex:1 1 auto; }
+  .opp-row { grid-template-columns:1fr; }
+  .opp-side { flex-direction:row; align-items:center; text-align:left; }
+  .lib-kv { grid-template-columns:1fr auto; }
+  .lib-kv dt { grid-column:1 / -1; padding-bottom:0; border-bottom:0; }
 }
-.queue-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.osint-results { min-height: 0; overflow-y: auto; padding: 20px 28px 40px; }
-.empty {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
-  min-height: 260px; height: 100%; text-align: center;
-}
-.empty-dot {
-  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
-  animation: ping 2.2s infinite;
-}
-@keyframes ping {
-  0%   { box-shadow: 0 0 0 0 rgba(30,184,255,.5); }
-  70%  { box-shadow: 0 0 0 10px rgba(30,184,255,0); }
-  100% { box-shadow: 0 0 0 0 rgba(30,184,255,0); }
-}
-.empty-title { font-family: var(--serif); font-size: 19px; }
-.empty-text { max-width: 400px; font-size: 13px; line-height: 1.6; color: var(--secondary); }
-
-.card {
-  margin-bottom: 10px;
-  background: var(--panel); border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
-  border-radius: var(--radius);
-}
-.card[data-status="loading"] { border-left-color: var(--accent-line); }
-.card[data-status="ok"]      { border-left-color: var(--accent); }
-.card[data-status="alert"]   { border-left-color: var(--alert); }
-.card[data-status="error"],
-.card[data-status="no-key"]  { border-left-color: var(--gold); }
-.card-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  width: 100%; padding: 12px 16px; border: 0; background: none; text-align: left; cursor: pointer;
-  transition: background-color var(--ease);
-}
-.card-head:hover { background: var(--panel-hover); }
-.card-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mono-tile {
-  display: grid; place-items: center; flex-shrink: 0; width: 36px; height: 36px;
-  border: 1px solid var(--accent-line); border-radius: var(--radius); background: var(--accent-wash);
-  font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--accent);
-}
-.card-title { display: block; font-size: 14px; }
-.card-sub { display: block; font-size: 12px; color: var(--meta); }
-.card-body { padding: 4px 16px 14px; border-top: 1px solid var(--line); }
-
-.row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
-.row:last-child { border-bottom: 0; }
-.row-k { flex-shrink: 0; min-width: 110px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--meta); }
-.row-v { font-size: 13px; text-align: right; overflow-wrap: anywhere; }
-.row-v.ok { color: var(--teal); }
-.row-v.alert { color: var(--alert); }
-.row-v.dim { color: var(--secondary); }
-.note { padding: 10px 0; font-size: 13px; line-height: 1.6; color: var(--secondary); }
-.note.warn { color: var(--gold); }
-.breach { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--alert-line); border-radius: var(--radius); background: var(--alert-wash); }
-.breach-name { font-size: 13px; }
-.breach-meta { font-size: 12px; color: var(--secondary); }
-.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.tag { padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary); }
-.tag.alert { color: var(--alert); border-color: var(--alert-line); }
-.tag.accent { color: var(--accent); border-color: var(--accent-line); }
-.web-result { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.05); }
-.web-result:last-child { border-bottom: 0; }
-.web-result a { font-family: var(--serif); font-size: 15px; text-decoration: none; }
-.web-result a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.web-url { font-size: 11px; color: var(--meta); overflow-wrap: anywhere; }
-.web-snippet { margin-top: 2px; font-size: 13px; line-height: 1.6; color: var(--secondary); }
-
-/* ── API KEYS OVERLAY ── */
-.overlay { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); }
-.overlay-body { flex: 1; overflow-y: auto; padding: 24px 28px 48px; }
-.overlay-inner { max-width: 720px; }
-.callout {
-  margin-bottom: 20px; padding: 14px 16px;
-  border: 1px solid var(--line); border-left: 2px solid var(--gold); border-radius: var(--radius);
-  background: var(--gold-wash); font-size: 13px; line-height: 1.65; color: var(--muted);
-}
-.key-group { margin-bottom: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
-.key-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
-.key-name { font-size: 14px; }
-.key-status { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--meta); }
-.key-status.ok { color: var(--teal); }
-.key-status.local { color: var(--secondary); }
-.input:disabled { opacity: .55; cursor: not-allowed; }
-.key-body { display: grid; gap: 10px; padding: 14px 16px; }
-.key-row { display: flex; gap: 8px; }
-.key-row .input { flex: 1; min-width: 0; }
-.key-help { font-size: 12px; color: var(--meta); }
-
-/* ═══════════════════════════════
-   REPORT BUILDER
-   ═══════════════════════════════ */
-.subtabs { display: flex; gap: 4px; padding: 0 28px; border-bottom: 1px solid var(--line); }
-.subtab {
-  min-height: 44px; margin-bottom: -1px; padding: 0 14px;
-  border: 0; border-bottom: 2px solid transparent; background: none;
-  font-size: 11px; letter-spacing: .11em; text-transform: uppercase; color: var(--secondary); cursor: pointer;
-  transition: color var(--ease), border-color var(--ease);
-}
-.subtab:hover { color: var(--white); }
-.subtab[aria-selected="true"] { color: var(--white); border-bottom-color: var(--accent); }
-.subtab-count { margin-left: 6px; color: var(--meta); }
-.scroll { flex: 1; min-height: 0; overflow-y: auto; }
-
-.report { max-width: 860px; margin: 0 auto; padding: 28px 28px 56px; }
-.report-title-input {
-  display: block; width: 100%; min-height: 56px; padding: 8px 0;
-  border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: transparent;
-  font-family: var(--serif); font-size: clamp(24px, 3vw, 32px); line-height: 1.2; color: var(--white);
-  transition: border-color var(--ease);
-}
-.report-title-input::placeholder { color: rgba(249,249,249,.32); }
-.report-title-input:focus { outline: none; border-bottom-color: var(--accent); }
-.report-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0 12px; }
-.report-meta .field { margin: 0; }
-
-.section { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 16px; padding: 26px 0; border-top: 1px solid var(--line); }
-.section-num { padding-top: 5px; font-family: var(--mono); font-size: 12px; color: var(--accent); }
-.section.gold .section-num { color: var(--gold); }
-.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.section-title { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.2; }
-.section-hint { margin: 4px 0 12px; font-size: 13px; line-height: 1.55; color: var(--secondary); }
-.prose {
-  display: block; width: 100%; min-height: 140px; padding: 14px 16px; resize: vertical;
-  background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius);
-  font-family: var(--serif); font-size: 16px; line-height: 1.65; color: var(--white);
-  transition: border-color var(--ease), box-shadow var(--ease);
-}
-.prose::placeholder { color: rgba(249,249,249,.34); }
-.prose:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
-.annex-note { margin-top: 6px; font-size: 13px; color: var(--secondary); }
-.report-foot {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
-  padding-top: 20px; border-top: 1px solid var(--line);
-}
-
-/* ── IMPORT ── */
-.import { max-width: 1120px; padding: 24px 28px 48px; }
-.import-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
-.import-intro { max-width: 560px; font-size: 14px; line-height: 1.6; color: var(--muted); }
-.dropzone {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
-  width: 100%; min-height: 200px; padding: 28px;
-  border: 1px dashed var(--line-strong); border-radius: var(--radius); background: transparent;
-  color: var(--secondary); text-align: center; cursor: pointer;
-  transition: border-color var(--ease), background-color var(--ease), color var(--ease);
-}
-.dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-wash); color: var(--white); }
-.dropzone-title { font-family: var(--serif); font-size: 18px; color: var(--white); }
-.table-wrap { max-height: 62vh; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); }
-table.data { min-width: 100%; border-collapse: collapse; font-size: 12px; }
-table.data th {
-  position: sticky; top: 0; z-index: 1; padding: 8px 12px;
-  background: var(--panel-raised); border-bottom: 1px solid var(--line-strong);
-  font-weight: 400; font-size: 11px; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--secondary); text-align: left; white-space: nowrap;
-}
-table.data td {
-  max-width: 260px; padding: 7px 12px; border-bottom: 1px solid rgba(255,255,255,.05);
-  color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-table.data td.n { font-family: var(--mono); font-size: 11px; color: var(--meta); }
-table.data tr:hover td { background: var(--panel-hover); }
-
-/* ── TOAST ── */
-.toast {
-  position: fixed; left: 50%; bottom: 24px; z-index: 100;
-  max-width: min(560px, calc(100% - 32px)); padding: 12px 18px;
-  background: var(--panel-raised); border: 1px solid var(--line-strong); border-left: 2px solid var(--accent);
-  border-radius: var(--radius); font-size: 13px;
-  opacity: 0; transform: translate(-50%, 12px); pointer-events: none;
-  transition: opacity var(--ease), transform var(--ease);
-}
-.toast.show { opacity: 1; transform: translate(-50%, 0); }
-.toast.error { border-left-color: var(--alert); }
-
-/* ── RESPONSIVE (Style Guide §15: 900px / 640px) ── */
-@media (max-width: 900px) {
-  #screen-app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; height: auto; min-height: 100dvh; }
-  .rail { overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
-  .rail-brand { display: flex; align-items: baseline; gap: 12px; padding: 16px 18px 10px; border-bottom: 0; }
-  .rail-title { margin: 0; font-size: 20px; }
-  .rail-operator { padding: 0 18px 12px; border-bottom: 0; }
-  .rail-nav { flex-direction: row; padding: 0 8px; border-top: 1px solid var(--line); }
-  .rail-tab { flex: 1; grid-template-columns: auto 1fr; min-height: 48px; padding: 10px; border-left: 0; border-bottom: 2px solid transparent; }
-  .rail-tab[aria-selected="true"] { border-bottom-color: var(--accent); }
-  .rail-tab-sub { display: none; }
-  .rail-links summary { padding: 12px 18px; }
-  .rail-foot { margin-top: 0; padding: 10px 12px; border-top: 0; }
-  .main { overflow: visible; }
-  .panel-head { padding: 18px; }
-  .result-line { padding: 10px 18px; }
-  .osint-body { grid-template-columns: 1fr; }
-  .osint-form { border-right: 0; border-bottom: 1px solid var(--line); }
-  .osint-results { overflow: visible; padding: 18px 18px 40px; }
-  .overlay { position: fixed; }
-  .overlay-body { padding: 20px 18px 40px; }
-  .subtabs { padding: 0 18px; }
-  .scroll { overflow: visible; }
-  .report { padding: 22px 18px 48px; }
-  .import { padding: 20px 18px 40px; }
-}
-@media (max-width: 640px) {
-  .login-card { padding: 32px 22px 22px; }
-  .report-meta { grid-template-columns: 1fr; }
-  .section { grid-template-columns: 1fr; }
-  .section-num { padding: 0 0 4px; }
-  .panel-actions, .panel-actions .btn { flex: 1 1 auto; }
-  .row { flex-direction: column; gap: 2px; }
-  .row-v { text-align: left; }
-}
-
-/* ── REDUCED MOTION (Style Guide §08) ── */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  .btn:hover:not(:disabled) { transform: none; }
+  *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+  .btn:hover:not(:disabled) { transform:none; }
 }
 </style>
 </head>
@@ -512,337 +323,120 @@ table.data tr:hover td { background: var(--panel-hover); }
   <form class="login-card" id="login-form" novalidate>
     <p class="eyebrow">OTAP Initiative</p>
     <h1 class="login-title">OTAP Dashboard</h1>
-    <p class="login-deck">Secure intelligence terminal. Enter the access key issued by your administrator.</p>
-
+    <p class="login-deck">Research and grant proposal workspace. Enter the access key issued by your administrator.</p>
     <label class="field-label" for="key-input">Access key</label>
-    <input id="key-input" class="input mono" type="text" placeholder="BNGX-XXXX-XXXX-XXXX"
-           autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+    <input id="key-input" class="input mono" type="text" placeholder="BNGX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
     <p class="login-error" id="login-error" role="alert"></p>
-
-    <label class="check" style="margin-bottom:20px">
-      <input type="checkbox" id="remember">
-      <span>Remember me on this device</span>
-    </label>
-
+    <label class="check" style="margin-bottom:20px"><input type="checkbox" id="remember"><span>Remember me on this device</span></label>
     <button class="btn btn-primary btn-block" id="login-btn" type="submit" disabled>Log in</button>
-
     <div class="login-foot meta">Bingus Command — Operator Access</div>
   </form>
 </main>
 
 <!-- ═══════════════ APP ═══════════════ -->
 <div id="screen-app" class="screen">
-
-  <!-- LEFT RAIL -->
   <aside class="rail" aria-label="Dashboard navigation">
     <div class="rail-brand">
       <p class="eyebrow">OTAP Initiative</p>
       <p class="rail-title">Dashboard</p>
     </div>
-
     <div class="rail-operator">
       <span class="meta">Operator</span>
-      <div class="rail-op-row">
-        <span class="rail-op-name" id="op-name">—</span>
-        <span class="badge" id="op-clearance">Standard</span>
-      </div>
+      <div class="rail-op-row"><span class="rail-op-name" id="op-name">—</span><span class="badge" id="op-clearance">Standard</span></div>
     </div>
-
-    <nav class="rail-nav" role="tablist" aria-label="Modes" aria-orientation="vertical" id="mode-tabs">
-      <button class="rail-tab" role="tab" id="tab-osint" data-target="osint" aria-controls="panel-osint" aria-selected="true">
-        <span class="rail-tab-idx">01</span>
-        <span><span class="rail-tab-name">OSINT Lookup</span><span class="rail-tab-sub">Digital footprint analysis</span></span>
+    <nav class="rail-nav" role="tablist" aria-label="Sections" aria-orientation="vertical" id="mode-tabs">
+      <button class="rail-tab" role="tab" id="tab-opps" data-target="opps" aria-controls="panel-opps" aria-selected="true">
+        <span class="rail-tab-idx">01</span><span><span class="rail-tab-name">Opportunities</span><span class="rail-tab-sub">Grant pipeline</span></span>
       </button>
-      <button class="rail-tab" role="tab" id="tab-report" data-target="report" aria-controls="panel-report" aria-selected="false" tabindex="-1">
-        <span class="rail-tab-idx">02</span>
-        <span><span class="rail-tab-name">Report Builder</span><span class="rail-tab-sub">Google Docs-ready briefs</span></span>
+      <button class="rail-tab" role="tab" id="tab-builder" data-target="builder" aria-controls="panel-builder" aria-selected="false" tabindex="-1">
+        <span class="rail-tab-idx">02</span><span><span class="rail-tab-name">Proposal Builder</span><span class="rail-tab-sub">Guided Google Docs</span></span>
+      </button>
+      <button class="rail-tab" role="tab" id="tab-library" data-target="library" aria-controls="panel-library" aria-selected="false" tabindex="-1">
+        <span class="rail-tab-idx">03</span><span><span class="rail-tab-name">Library</span><span class="rail-tab-sub">Organisation text and links</span></span>
       </button>
     </nav>
-
-    <details class="rail-links" id="ext-details" open>
-      <summary class="meta">External resources</summary>
-      <ul class="link-list" id="ext-list"></ul>
-      <button class="btn btn-sm btn-ghost ext-toggle" id="ext-add-toggle" type="button" aria-expanded="false" aria-controls="ext-add-form" hidden>+ Add resource</button>
-      <form class="ext-form" id="ext-add-form" hidden>
-        <label class="sr-only" for="ext-name">Name</label>
-        <input class="input" id="ext-name" placeholder="Name, e.g. Digital Embassy">
-        <label class="sr-only" for="ext-url">Address</label>
-        <input class="input" id="ext-url" placeholder="https://">
-        <div style="display:flex;gap:6px">
-          <button class="btn btn-sm" type="submit" style="flex:1">Add link</button>
-          <button class="btn btn-sm btn-ghost" type="button" id="ext-add-cancel">Cancel</button>
-        </div>
-      </form>
-    </details>
-
+    <p class="rail-note">Search → Qualify → Prioritise → Assign → Develop → Review → Submit → Track → Learn</p>
     <div class="rail-foot">
       <button class="btn btn-sm btn-ghost" id="btn-fullscreen" type="button">Fullscreen</button>
       <button class="btn btn-sm btn-ghost" id="btn-signout" type="button">Sign out</button>
     </div>
   </aside>
 
-  <!-- MAIN -->
   <main class="main">
-
-    <!-- ── 01 OSINT LOOKUP ── -->
-    <section class="panel" id="panel-osint" role="tabpanel" aria-labelledby="tab-osint">
+    <!-- ── 01 OPPORTUNITIES ── -->
+    <section class="panel" id="panel-opps" role="tabpanel" aria-labelledby="tab-opps">
       <header class="panel-head">
         <div>
-          <p class="eyebrow">01 — OSINT Lookup</p>
-          <h1 class="panel-title" id="osint-subject">Enter subject details to begin</h1>
-          <p class="meta" id="osint-meta">OTAP OSINT engine v1.0</p>
+          <p class="eyebrow">01 — Opportunities</p>
+          <h1 class="panel-title">Grant pipeline</h1>
+          <p class="meta" id="opps-meta" aria-live="polite">Loading…</p>
         </div>
         <div class="panel-actions">
-          <button class="btn btn-sm" id="osint-to-report" type="button" disabled>Add findings to report <span aria-hidden="true">→</span></button>
-          <button class="btn btn-sm" id="osint-keys-btn" type="button">API keys</button>
+          <button class="btn btn-sm" id="opps-refresh" type="button">Refresh</button>
+          <a class="btn btn-sm" id="opps-sheet" href="#" target="_blank" rel="noopener noreferrer" hidden>Open the Sheet <span aria-hidden="true">↗</span></a>
         </div>
       </header>
-
-      <div class="osint-body">
-        <form class="osint-form" id="osint-form" novalidate>
-          <div class="osint-fields">
-            <div class="field">
-              <label class="field-label" for="osint-email">Email <span class="field-tag">HIBP · Hunter</span></label>
-              <input class="input" id="osint-email" type="email" placeholder="target@domain.com" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field-label" for="osint-ip">IP address <span class="field-tag">Shodan</span></label>
-              <input class="input mono" id="osint-ip" type="text" placeholder="192.168.0.1" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field-label" for="osint-phone">Phone number <span class="field-tag">NumVerify</span></label>
-              <input class="input" id="osint-phone" type="text" placeholder="+1 613 555 0100" autocomplete="off">
-            </div>
-            <div class="osint-divider" aria-hidden="true"></div>
-            <div class="field">
-              <label class="field-label" for="osint-name">Name / username <span class="field-tag">Google CSE</span></label>
-              <input class="input" id="osint-name" type="text" placeholder="Jane Smith / @handle" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field-label" for="osint-domain">Domain <span class="field-tag">Hunter · Shodan</span></label>
-              <input class="input" id="osint-domain" type="text" placeholder="example.com" autocomplete="off">
-            </div>
-          </div>
-          <div class="osint-actions">
-            <button class="btn btn-primary btn-block" id="osint-run" type="submit" disabled>Run OSINT</button>
-            <button class="btn btn-sm btn-block" id="osint-queue-add" type="button">+ Add to queue</button>
-            <div class="queue" id="osint-queue" hidden></div>
-          </div>
-        </form>
-
-        <div class="osint-results" id="osint-results" aria-live="polite"></div>
+      <div class="toolbar" id="opps-toolbar" role="search">
+        <label class="sr-only" for="f-search">Search opportunities</label>
+        <input class="input search" id="f-search" type="search" placeholder="Search funder, opportunity, notes…">
+        <label class="sr-only" for="f-class">Class</label>
+        <select class="select" id="f-class"><option value="">All classes</option></select>
+        <label class="sr-only" for="f-status">Call status</label>
+        <select class="select" id="f-status"><option value="">Any call status</option></select>
+        <label class="sr-only" for="f-lead">Who can lead</label>
+        <select class="select" id="f-lead"><option value="">Any lead</option><option value="Yes">OTAP can lead</option><option value="Partner">Partner-led</option><option value="Unclear">Unclear</option></select>
+        <label class="sr-only" for="f-stage">Stage</label>
+        <select class="select" id="f-stage"><option value="">Any stage</option></select>
+        <span class="meta count" id="f-count"></span>
       </div>
-
-      <!-- API key management (overlay within the OSINT panel) -->
-      <div class="overlay" id="osint-keys-panel" role="dialog" aria-modal="true" aria-labelledby="keys-title" hidden>
-        <header class="panel-head">
-          <div>
-            <p class="eyebrow">OSINT Lookup</p>
-            <h2 class="panel-title" id="keys-title">API key management</h2>
-          </div>
-          <div class="panel-actions">
-            <button class="btn btn-sm" id="osint-keys-close" type="button">Done</button>
-          </div>
-        </header>
-        <div class="overlay-body">
-          <div class="overlay-inner">
-            <div class="callout">
-              Services marked <strong>Set on server</strong> use a key stored in the OTAP Apps Script. That key never reaches this browser.
-              For any other service you can save a key here instead. It is kept in this browser and sent with each lookup,
-              so anyone with access to this browser profile can read it. Use dedicated, revocable keys rather than personal ones.
-            </div>
-
-            <div class="key-group">
-              <div class="key-head"><span class="key-name">HaveIBeenPwned v3</span><span class="key-status" id="key-status-hibp">Not configured</span></div>
-              <div class="key-body">
-                <div class="key-row">
-                  <label class="sr-only" for="key-hibp">HaveIBeenPwned API key</label>
-                  <input class="input mono" id="key-hibp" type="password" placeholder="hibp-api-key" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="hibp" type="button">Save</button>
-                </div>
-                <p class="key-help">Get a key: <a href="https://haveibeenpwned.com/API/Key" target="_blank" rel="noopener noreferrer">haveibeenpwned.com/API/Key ↗</a> · paid subscription</p>
-              </div>
-            </div>
-
-            <div class="key-group">
-              <div class="key-head"><span class="key-name">Shodan</span><span class="key-status" id="key-status-shodan">Not configured</span></div>
-              <div class="key-body">
-                <div class="key-row">
-                  <label class="sr-only" for="key-shodan">Shodan API key</label>
-                  <input class="input mono" id="key-shodan" type="password" placeholder="shodan-api-key" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="shodan" type="button">Save</button>
-                </div>
-                <p class="key-help">Get a key: <a href="https://account.shodan.io/" target="_blank" rel="noopener noreferrer">account.shodan.io ↗</a> · free tier available</p>
-              </div>
-            </div>
-
-            <div class="key-group">
-              <div class="key-head"><span class="key-name">Hunter.io</span><span class="key-status" id="key-status-hunter">Not configured</span></div>
-              <div class="key-body">
-                <div class="key-row">
-                  <label class="sr-only" for="key-hunter">Hunter.io API key</label>
-                  <input class="input mono" id="key-hunter" type="password" placeholder="hunter-api-key" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="hunter" type="button">Save</button>
-                </div>
-                <p class="key-help">Get a key: <a href="https://hunter.io/api" target="_blank" rel="noopener noreferrer">hunter.io/api ↗</a> · free tier available</p>
-              </div>
-            </div>
-
-            <div class="key-group">
-              <div class="key-head"><span class="key-name">NumVerify</span><span class="key-status" id="key-status-numverify">Not configured</span></div>
-              <div class="key-body">
-                <div class="key-row">
-                  <label class="sr-only" for="key-numverify">NumVerify API key</label>
-                  <input class="input mono" id="key-numverify" type="password" placeholder="numverify-api-key" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="numverify" type="button">Save</button>
-                </div>
-                <p class="key-help">Get a key: <a href="https://numverify.com/" target="_blank" rel="noopener noreferrer">numverify.com ↗</a> · free tier available</p>
-              </div>
-            </div>
-
-            <div class="key-group">
-              <div class="key-head"><span class="key-name">Google Custom Search</span><span class="key-status" id="key-status-google">Not configured</span></div>
-              <div class="key-body">
-                <div class="key-row">
-                  <label class="sr-only" for="key-google-api">Google API key</label>
-                  <input class="input mono" id="key-google-api" type="password" placeholder="google-api-key" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="google_api" type="button">Save key</button>
-                </div>
-                <div class="key-row">
-                  <label class="sr-only" for="key-google-cx">Custom search engine ID</label>
-                  <input class="input mono" id="key-google-cx" type="text" placeholder="search-engine-id (cx)" autocomplete="off">
-                  <button class="btn btn-sm key-save" data-key="google_cx" type="button">Save CX</button>
-                </div>
-                <p class="key-help">Setup: <a href="https://developers.google.com/custom-search/v1/overview" target="_blank" rel="noopener noreferrer">Google Custom Search docs ↗</a></p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div class="opp-body" id="opp-body">
+        <div class="opp-list" id="opp-list" aria-label="Opportunities"></div>
+        <div class="opp-detail" id="opp-detail" aria-live="polite"></div>
       </div>
     </section>
 
-    <!-- ── 02 REPORT BUILDER ── -->
-    <section class="panel" id="panel-report" role="tabpanel" aria-labelledby="tab-report" hidden>
+    <!-- ── 02 PROPOSAL BUILDER ── -->
+    <section class="panel" id="panel-builder" role="tabpanel" aria-labelledby="tab-builder" hidden>
       <header class="panel-head">
         <div>
-          <p class="eyebrow">02 — Report Builder</p>
-          <h1 class="panel-title">Structured brief</h1>
-          <p class="meta" id="draft-status" aria-live="polite">New draft</p>
+          <p class="eyebrow">02 — Proposal Builder</p>
+          <h1 class="panel-title" id="b-title">Untitled proposal</h1>
+          <p class="meta" id="draft-status" aria-live="polite">No draft yet</p>
         </div>
         <div class="panel-actions">
-          <button class="btn btn-sm" id="report-copy" type="button">Copy for Google Docs</button>
-          <button class="btn btn-sm btn-primary" id="report-create" type="button">Create Google Doc <span aria-hidden="true">→</span></button>
+          <button class="btn btn-sm" id="b-copy" type="button">Copy for Google Docs</button>
+          <button class="btn btn-sm btn-primary" id="b-create" type="button">Create Google Doc <span aria-hidden="true">→</span></button>
         </div>
       </header>
-      <div class="result-line" id="report-result" aria-live="polite" hidden></div>
-
-      <div class="subtabs" role="tablist" aria-label="Report builder" id="sub-tabs">
-        <button class="subtab" role="tab" id="subtab-report" data-target="report" aria-controls="sub-report" aria-selected="true">Report</button>
-        <button class="subtab" role="tab" id="subtab-import" data-target="import" aria-controls="sub-import" aria-selected="false" tabindex="-1">Import<span class="subtab-count" id="sub-import-count"></span></button>
+      <div class="result-line" id="b-result" aria-live="polite" hidden></div>
+      <div class="builder-bar">
+        <label class="sr-only" for="b-draft">Draft</label>
+        <select class="select" id="b-draft"></select>
+        <button class="btn btn-sm" id="b-new" type="button">+ New draft</button>
+        <button class="btn btn-sm btn-ghost" id="b-delete" type="button">Delete draft</button>
+        <span class="meta count" id="b-words" style="margin-left:auto"></span>
       </div>
-
-      <!-- Report form -->
-      <div class="scroll" id="sub-report" role="tabpanel" aria-labelledby="subtab-report">
-        <form class="report" id="report-form" novalidate>
-          <label class="sr-only" for="rf-title">Report title</label>
-          <input class="report-title-input" id="rf-title" type="text" placeholder="Untitled brief" autocomplete="off">
-
-          <div class="report-meta">
-            <div class="field">
-              <label class="field-label" for="rf-date">Date</label>
-              <input class="input" id="rf-date" type="date">
-            </div>
-            <div class="field">
-              <label class="field-label" for="rf-author">Prepared by</label>
-              <input class="input" id="rf-author" type="text" autocomplete="off">
-            </div>
-            <div class="field">
-              <label class="field-label" for="rf-ref">Region / reference <span class="field-tag">optional</span></label>
-              <input class="input" id="rf-ref" type="text" placeholder="e.g. Indo-Pacific" autocomplete="off">
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-num" aria-hidden="true">01</div>
-            <div>
-              <div class="section-head"><label class="section-title" for="rf-situation">Situation</label><span class="meta" id="wc-situation"></span></div>
-              <p class="section-hint" id="hint-situation">What is happening? Key facts, dates and locations, in order of importance.</p>
-              <textarea class="prose" id="rf-situation" aria-describedby="hint-situation" placeholder="Summarize the situation…"></textarea>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-num" aria-hidden="true">02</div>
-            <div>
-              <div class="section-head"><label class="section-title" for="rf-actors">Actors</label><span class="meta" id="wc-actors"></span></div>
-              <p class="section-hint" id="hint-actors">Who is involved, and what are their interests, capabilities and relationships?</p>
-              <textarea class="prose" id="rf-actors" aria-describedby="hint-actors" placeholder="- Actor — role, interests, capabilities"></textarea>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-num" aria-hidden="true">03</div>
-            <div>
-              <div class="section-head"><label class="section-title" for="rf-sources">Sources</label><span class="meta" id="wc-sources"></span></div>
-              <p class="section-hint" id="hint-sources">What is this based on? Outlets, documents and OSINT lookups, with a note on credibility. OSINT findings are added here.</p>
-              <textarea class="prose" id="rf-sources" aria-describedby="hint-sources" placeholder="- Outlet or document — credibility — link"></textarea>
-            </div>
-          </div>
-
-          <div class="section gold">
-            <div class="section-num" aria-hidden="true">04</div>
-            <div>
-              <div class="section-head"><label class="section-title" for="rf-assessment">Assessment</label><span class="meta" id="wc-assessment"></span></div>
-              <p class="section-hint" id="hint-assessment">What does it mean, how confident are we, and what should decision-makers watch or do next?</p>
-              <textarea class="prose" id="rf-assessment" aria-describedby="hint-assessment" placeholder="State the judgment first, then the reasoning…"></textarea>
-            </div>
-          </div>
-
-          <div class="section">
-            <div class="section-num" aria-hidden="true">A</div>
-            <div>
-              <div class="section-head"><span class="section-title">Annex</span></div>
-              <label class="check" style="margin-top:8px">
-                <input type="checkbox" id="rf-include-table" checked>
-                <span>Include the imported table as Annex A</span>
-              </label>
-              <p class="annex-note" id="annex-note"></p>
-            </div>
-          </div>
-
-          <div class="report-foot">
-            <span class="meta" id="wc-total">0 words</span>
-            <button class="btn btn-sm btn-ghost" id="report-clear" type="button">Clear report</button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Import -->
-      <div class="scroll" id="sub-import" role="tabpanel" aria-labelledby="subtab-import" hidden>
-        <div class="import">
-          <div class="import-head">
-            <div>
-              <p class="import-intro">Bring in a table from a CSV file, Excel or Google Sheets. The first row is used as column headings. Imported data can be attached to the report or sent to a new Google Sheet.</p>
-              <p class="meta" id="import-info" style="margin-top:8px">No data imported</p>
-            </div>
-            <div class="panel-actions">
-              <button class="btn btn-sm btn-ghost" id="import-clear" type="button" disabled>Clear</button>
-              <button class="btn btn-sm btn-primary" id="import-send" type="button" disabled>Send to Google Sheets <span aria-hidden="true">→</span></button>
-            </div>
-          </div>
-          <div class="result-line" id="import-result" aria-live="polite" style="margin-bottom:16px;border:1px solid var(--line);border-radius:var(--radius)" hidden></div>
-
-          <input type="file" id="import-file" accept=".csv,.tsv,.txt,text/csv" hidden>
-          <button class="dropzone" id="import-drop" type="button">
-            <span class="dropzone-title">Choose a file, drop it here, or paste</span>
-            <span>Copy cells in Excel or Google Sheets, then press Ctrl+V (⌘V on Mac) while this tab is open.</span>
-            <span class="meta">CSV · TSV · semicolon-separated</span>
-          </button>
-          <div class="table-wrap" id="import-table" hidden></div>
-        </div>
+      <div class="builder-body">
+        <div class="builder-main" id="builder-main"><form class="builder-form" id="builder-form" novalidate></form></div>
+        <aside class="builder-side" id="builder-side" aria-label="Guidance and checks"></aside>
       </div>
     </section>
 
+    <!-- ── 03 LIBRARY ── -->
+    <section class="panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+      <header class="panel-head">
+        <div>
+          <p class="eyebrow">03 — Library</p>
+          <h1 class="panel-title">Organisation library</h1>
+          <p class="meta">Reusable text, reference tables and links</p>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-sm" id="lib-refresh" type="button">Refresh</button>
+          <a class="btn btn-sm" id="lib-sheet" href="#" target="_blank" rel="noopener noreferrer" hidden>Edit in the Sheet <span aria-hidden="true">↗</span></a>
+        </div>
+      </header>
+      <div class="scroll"><div class="library" id="library"></div></div>
+    </section>
   </main>
 </div>
 
@@ -853,58 +447,89 @@ table.data tr:hover td { background: var(--panel-hover); }
 'use strict';
 
 // ═══════════════════════════════════════════════════════════════
-//  CONFIG
+//  CONFIG & REFERENCE DATA (from OTAP's Grant Infrastructure Plan,
+//  Grant Proposal Template and Grant Writing Manual)
 // ═══════════════════════════════════════════════════════════════
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwHfTWgDd2LMtJzQt7UIM3SCeCUJC2J--2h_2BqH0JAFKPmPVbqKOMoCSpbODHx_Eu0/exec';
 
-const EXT_DEFAULTS = [
-  { name: 'Digital Embassy',       url: 'https://www.digitalembassy.net' },
-  { name: 'Bellingcat',            url: 'https://www.bellingcat.com' },
-  { name: 'ACLED',                 url: 'https://acleddata.com' },
-  { name: 'Monitor the Situation', url: 'https://monitor-the-situation.com/middle-east' },
+const STAGES = ['Discovered', 'Screening', 'Qualified', 'Go/No-Go', 'Proposal Development', 'Internal Review', 'Submitted', 'Decision', 'Reporting'];
+const CLASSES = ['Priority', 'Secondary', 'Monitor', 'No-Go'];
+const CALL_STATUSES = ['Open', 'Rolling', 'Upcoming', 'Closed'];
+const CRITERIA = ['Mission alignment', 'Eligibility', 'Program/project alignment', 'Geographic alignment', 'Funding value',
+  'Organisational capacity', 'Evidence/impact requirements', 'Existing relationship with funder',
+  'Application complexity and staff effort', 'Strategic value beyond immediate funding'];
+const FUNDING_AREAS = ['Peacebuilding & conflict prevention', 'Strategic foresight and anticipatory governance',
+  'Risk intelligence and geopolitical analysis', 'International development',
+  'Governance and institutional resilience (culturally-sensitive)', 'Research and policy development',
+  'Training and professional development', 'Youth and emerging professional development',
+  'Organisational capacity / unrestricted funding'];
+
+// Manual §2.3 "Different funder languages" (last two rows extend the manual's guidance)
+const FUNDER_LANGUAGE = {
+  'Government (defence/security)': 'Grey-zone conflict, hybrid threats, strategic warning, foresight for decision-makers.',
+  'Government (foreign affairs/development)': 'Local capacity, governance, resilience and peacebuilding in eligible countries, with outcomes in results-based-management terms.',
+  'Government (research/development)': 'A research question and methodology, with partner institutions in the countries concerned.',
+  'Democracy foundation': 'Early warning for democratic resilience, information-environment monitoring, local civil-society capacity — in one named country.',
+  'Academic research council': 'A research question, a methodology to validate, and OTAP as the real-world partner and end user.',
+  'Internship / talent program': 'A research project for a graduate intern, with OTAP as the partner organisation and end user.',
+  'Thematic peace / women-led fund': 'Support to a local women-led lead: actor mapping, scenario analysis, briefing and monitoring.',
+  'Private foundation': "Mirror the foundation's own program language and stated priorities; cold approaches rarely pay off.",
+};
+
+const DOC_TYPES = {
+  concept: { label: 'Concept paper', limit: 1500, note: 'Maximum 3 pages (roughly 1,500 words). Pitch the problem, what OTAP would do, why it fits this funder, and the rough cost.' },
+  loi:     { label: 'Letter of inquiry', limit: 900, note: 'About 2 pages. Introduce OTAP and the idea, and ask whether a full application would be welcome.' },
+  full:    { label: 'Full proposal', limit: 0, note: "The complete narrative, budget and attachments. Follow the funder's own page and word limits." },
+};
+
+// Manual Part 9 — pre-submission checklist
+const CHECKLIST = [
+  "The opportunity matches at least one of OTAP's core program activities.",
+  'OTAP is eligible to be the lead applicant, or a suitable prime partner is confirmed.',
+  "The idea is framed in this funder's language, not as generic forecasting.",
+  'The document type is correct for the stage (concept paper vs full proposal).',
+  'Every question in the call is answered, in the order asked.',
+  'Page limits and formatting rules are met exactly.',
+  'All required attachments are gathered (legal status, financials, letters, CVs).',
+  'The budget uses real figures and any required matching contribution is confirmed.',
+  'The narrative and the budget agree with each other.',
+  'The submission route is verified against the current funder page.',
+  'The deadline is met, with buffer time before it.',
+  'The submission is logged in the pipeline with its decision date.',
 ];
 
-const OSINT_KEY_NAMES = ['hibp', 'shodan', 'hunter', 'numverify', 'google_api', 'google_cx'];
-const OSINT_FIELDS = ['osint-email', 'osint-ip', 'osint-phone', 'osint-name', 'osint-domain'];
-const SECTION_IDS = ['situation', 'actors', 'sources', 'assessment'];
-const SECTION_TITLES = { situation: 'Situation', actors: 'Actors', sources: 'Sources', assessment: 'Assessment' };
+// Voice Guide checks. Funder vocabulary ("stakeholders", "leverage",
+// "democratic resilience") is allowed in grant applications.
+const VOICE_RULES = [
+  { re: /\b(aggressors?|evil|villains?|barbaric|heroic|righteous(ness)?)\b/i, msg: 'Moral framing — describe actors and actions neutrally' },
+  { re: /\b(guarantee[sd]?|undoubtedly|definitely|without (a )?doubt|will certainly|certainly will)\b/i, msg: 'Absolute claim — state confidence instead' },
+  { re: /\b(hegemonic contestation|ontological security|problemati[sz]e)\b/i, msg: 'Academic jargon — use plain language' },
+  { re: /\b(kind of|sort of)\b/i, msg: 'Filler — weakens precision' },
+];
+const PLACEHOLDER_RE = /\[(INSERT|FUNDER|PRIORITIES|PROJECT|ACTIONS|MISSION|X|OUTCOME|KPI|METHOD|OWNER|RISK)[^\]]*\]|\((QUALIFY|SOURCE)\b[^)]*\)?|\bTBD\b|\bXXX*\b/i;
 
-// ── STATE ────────────────────────────────────────────────────────
 const g = {
   accessKey: '', userName: 'Operator', clearance: 'standard', rememberMe: false,
-  mode: 'osint', sub: 'report', extLinks: [],
-  serverKeys: new Set(),   // OSINT services with a key stored in Apps Script (names only)
+  mode: 'opps', data: null, selId: null, qualDraft: null,
+  drafts: [], activeDraft: null,
 };
 
 // ═══════════════════════════════════════════════════════════════
 //  UTILITIES
 // ═══════════════════════════════════════════════════════════════
 const $ = id => document.getElementById(id);
-
-function esc(v) {
-  return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-}
-// Only allow absolute http(s) links into the page
-function safeUrl(u) {
-  try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; }
-  catch (e) { return ''; }
-}
-function timeoutSignal(ms) {
-  return (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
-}
-function isoToday() {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-}
-function longDate(iso) {
-  if (!iso) return '';
-  const d = new Date(iso + 'T12:00:00');
-  return isNaN(d) ? iso : d.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-}
+function esc(v) { return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function safeUrl(u) { try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; } }
+function timeoutSignal(ms) { return (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined; }
+function isoToday() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function parseISODate(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '').trim()); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function daysUntil(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((d - t) / 86400000); }
+function fmtDate(d, long) { return d.toLocaleDateString('en-CA', long ? { year: 'numeric', month: 'long', day: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }); }
 function words(s) { const m = String(s || '').trim().match(/\S+/g); return m ? m.length : 0; }
 function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + 's')}`; }
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function num(v) { const s = String(v ?? '').replace(/[^0-9.\-]/g, ''); return s === '' || isNaN(+s) ? null : +s; }
+function money(v, cur) { const n = num(v); return n === null ? String(v || '') : `${cur || 'CAD'} ${n.toLocaleString('en-CA', { maximumFractionDigits: 2 })}`; }
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let toastTimer = null;
 function showToast(msg, type) {
@@ -914,30 +539,44 @@ function showToast(msg, type) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.className = 'toast' + (type === 'error' ? ' error' : ''); }, 3200);
 }
-
 function setBusy(btn, busy, label) {
-  if (busy) {
-    btn.dataset.label = btn.innerHTML;
-    btn.disabled = true; btn.setAttribute('aria-busy', 'true');
-    btn.textContent = label;
-  } else {
-    btn.removeAttribute('aria-busy');
-    if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
-    btn.disabled = false;
-  }
+  if (busy) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.setAttribute('aria-busy', 'true'); btn.textContent = label; }
+  else { btn.removeAttribute('aria-busy'); if (btn.dataset.label) btn.innerHTML = btn.dataset.label; btn.disabled = false; }
 }
 function setResult(id, html) { const el = $(id); el.innerHTML = html || ''; el.hidden = !html; }
 
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove(); return ok;
+}
+async function copyRich(html, text) {
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({
+        'text/html': new Blob([html], { type: 'text/html' }),
+        'text/plain': new Blob([text], { type: 'text/plain' }),
+      })]);
+      return true;
+    }
+  } catch (e) {}
+  const el = document.createElement('div');
+  el.contentEditable = 'true'; el.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+  el.innerHTML = html; document.body.appendChild(el);
+  const range = document.createRange(); range.selectNodeContents(el);
+  const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  sel.removeAllRanges(); el.remove(); return ok;
+}
+
 // ═══════════════════════════════════════════════════════════════
-//  STORAGE — iframe-safe (Edge Tracking Prevention in Squarespace)
-//  1. URL hash (#k=KEY)  2. sessionStorage  3. localStorage
+//  STORAGE (iframe-safe: URL hash → sessionStorage → localStorage)
 // ═══════════════════════════════════════════════════════════════
 function storageGet(key) {
-  try {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    const val = params.get(key);
-    if (val) return val;
-  } catch (e) {}
+  try { const v = new URLSearchParams(window.location.hash.slice(1)).get(key); if (v) return v; } catch (e) {}
   try { const v = sessionStorage.getItem(key); if (v) return v; } catch (e) {}
   try { const v = localStorage.getItem(key); if (v) return v; } catch (e) {}
   return null;
@@ -951,35 +590,20 @@ function storageRemove(key) {
   try { localStorage.removeItem(key); } catch (e) {}
 }
 function setKeyInHash(key) {
-  try {
-    if (!key) return;
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    params.set('k', key);
-    history.replaceState(null, '', '#' + params.toString());
-  } catch (e) {}
+  try { const p = new URLSearchParams(window.location.hash.slice(1)); p.set('k', key); history.replaceState(null, '', '#' + p.toString()); } catch (e) {}
 }
-function getKeyFromHash() {
-  try { return new URLSearchParams(window.location.hash.slice(1)).get('k') || ''; }
-  catch (e) { return ''; }
-}
+function getKeyFromHash() { try { return new URLSearchParams(window.location.hash.slice(1)).get('k') || ''; } catch (e) { return ''; } }
 function clearKeyFromHash() {
   try {
-    const params = new URLSearchParams(window.location.hash.slice(1));
-    params.delete('k');
-    const rest = params.toString();
+    const p = new URLSearchParams(window.location.hash.slice(1)); p.delete('k');
+    const rest = p.toString();
     history.replaceState(null, '', rest ? '#' + rest : window.location.pathname + window.location.search);
   } catch (e) {}
 }
-
-// Returns a restored key (from #k= or remembered prefs), if any
 function loadPrefs() {
-  let key = getKeyFromHash();
-  let remember = !!key;
+  let key = getKeyFromHash(), remember = !!key;
   if (!key) {
-    try {
-      const p = JSON.parse(storageGet('otap_dash_prefs') || '{}');
-      if (p.rememberMe && p.key) { key = p.key; remember = true; }
-    } catch (e) {}
+    try { const p = JSON.parse(storageGet('otap_dash_prefs') || '{}'); if (p.rememberMe && p.key) { key = p.key; remember = true; } } catch (e) {}
   }
   if (key) $('key-input').value = key;
   $('remember').checked = remember;
@@ -987,24 +611,19 @@ function loadPrefs() {
   return key;
 }
 function savePrefs() {
-  storageSet('otap_dash_prefs', JSON.stringify({
-    rememberMe: g.rememberMe,
-    key: g.rememberMe ? g.accessKey : '',
-  }));
-  if (g.rememberMe && g.accessKey) setKeyInHash(g.accessKey);
-  else clearKeyFromHash();
+  storageSet('otap_dash_prefs', JSON.stringify({ rememberMe: g.rememberMe, key: g.rememberMe ? g.accessKey : '' }));
+  if (g.rememberMe && g.accessKey) setKeyInHash(g.accessKey); else clearKeyFromHash();
 }
+const keySlug = () => (g.accessKey || 'anon').replace(/[^a-zA-Z0-9]/g, '_');
 
 // ═══════════════════════════════════════════════════════════════
 //  APPS SCRIPT API
 // ═══════════════════════════════════════════════════════════════
 class AccessDenied extends Error {}
-
 async function readResponse(res) {
   const text = await res.text();
   if (/ACCESS DENIED/i.test(text)) throw new AccessDenied('Access denied. Check the key and try again.');
-  try { return JSON.parse(text); }
-  catch (e) { throw new Error('Unexpected response from the OTAP server.'); }
+  try { return JSON.parse(text); } catch (e) { throw new Error('Unexpected response from the OTAP server.'); }
 }
 async function apiGet(params, ms) {
   const qs = new URLSearchParams(Object.assign({ key: g.accessKey }, params));
@@ -1012,32 +631,23 @@ async function apiGet(params, ms) {
   if (!res.ok) throw new Error(`Server error (HTTP ${res.status}).`);
   return readResponse(res);
 }
-// No Content-Type header → simple request, no CORS preflight against Apps Script
 async function apiPost(body, ms) {
-  const res = await fetch(APPS_SCRIPT_URL, {
-    method: 'POST',
-    body: JSON.stringify(Object.assign({ key: g.accessKey }, body)),
-    signal: timeoutSignal(ms || 60000),
-  });
+  const res = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(Object.assign({ key: g.accessKey }, body)), signal: timeoutSignal(ms || 60000) });
   if (!res.ok) throw new Error(`Server error (HTTP ${res.status}).`);
   return readResponse(res);
 }
 function isUnknownAction(d) { return !!(d && d.error && /unknown action/i.test(String(d.error))); }
 function networkMessage(err) {
   if (err instanceof AccessDenied) return err.message;
-  if (err && (err.name === 'TypeError' || err.name === 'AbortError' || err.name === 'TimeoutError'))
-    return 'Could not reach the OTAP server. Check your connection and try again.';
+  if (err && (err.name === 'TypeError' || err.name === 'AbortError' || err.name === 'TimeoutError')) return 'Could not reach the OTAP server. Check your connection and try again.';
   return (err && err.message) || 'Something went wrong.';
 }
+const NEEDS_PHASE7 = 'This dashboard needs the Phase 7 Apps Script. An admin should deploy AppScript_Phase7.gs and run setupGrantsSheet().';
 
 // ═══════════════════════════════════════════════════════════════
 //  LOGIN / SESSION
-//  The key is verified with the server before the workspace opens.
-//  Uses the lightweight `auth` action; falls back to the default GET
-//  on Apps Script deployments that don't have it yet.
 // ═══════════════════════════════════════════════════════════════
 function updateLoginBtn() { $('login-btn').disabled = !$('key-input').value.trim(); }
-
 $('key-input').addEventListener('input', () => { updateLoginBtn(); $('login-error').textContent = ''; });
 $('login-form').addEventListener('submit', e => { e.preventDefault(); doLogin(); });
 
@@ -1047,37 +657,22 @@ async function doLogin() {
   const btn = $('login-btn');
   setBusy(btn, true, 'Verifying…');
   $('login-error').textContent = '';
-  g.accessKey = key;
-  g.rememberMe = $('remember').checked;
+  g.accessKey = key; g.rememberMe = $('remember').checked;
   try {
     let data = await apiGet({ action: 'auth' });
     if (isUnknownAction(data)) data = await apiGet({});
     if (data && data.error) throw new Error(String(data.error));
     if (!data || !(data.user || data.userName)) throw new Error('This key was not recognized.');
-    applyIdentity(data);
+    g.userName = String(data.user || data.userName);
+    g.clearance = String(data.clearance || '').toLowerCase() === 'admin' ? 'admin' : 'standard';
     savePrefs();
     enterApp();
   } catch (err) {
     g.accessKey = '';
     $('login-error').textContent = networkMessage(err);
   } finally {
-    setBusy(btn, false);
-    updateLoginBtn();
+    setBusy(btn, false); updateLoginBtn();
   }
-}
-
-function applyIdentity(data) {
-  g.userName = String(data.user || data.userName || 'Operator');
-  g.clearance = String(data.clearance || '').toLowerCase() === 'admin' ? 'admin' : 'standard';
-  // Phase 6 Apps Script sends only the names of services with a stored key.
-  // Older versions send the keys themselves: note which exist, never store them.
-  const configured = new Set(Array.isArray(data.osint_configured) ? data.osint_configured : []);
-  if (data.osint_keys && typeof data.osint_keys === 'object') {
-    for (const [k, v] of Object.entries(data.osint_keys)) if (v) configured.add(k);
-  }
-  g.serverKeys = new Set([...configured].filter(k => OSINT_KEY_NAMES.includes(k)));
-  // The server's key always wins, so drop any copy an earlier version left in this browser
-  g.serverKeys.forEach(k => osintSetKey(k, ''));
 }
 
 function showScreen(id) {
@@ -1086,56 +681,37 @@ function showScreen(id) {
 }
 
 function enterApp() {
-  $('op-name').textContent = g.userName;
-  $('op-name').title = g.userName;
-  const badge = $('op-clearance');
-  badge.textContent = g.clearance === 'admin' ? 'Admin' : 'Standard';
-  badge.className = 'badge' + (g.clearance === 'admin' ? ' accent' : '');
-  $('ext-details').open = window.matchMedia('(min-width: 901px)').matches;
-
-  loadExtLinks();
-  updateOsintKeyStatuses();
-  loadDraft();
-  renderTable();
-  updateRunBtn();
-
+  $('op-name').textContent = g.userName; $('op-name').title = g.userName;
+  const b = $('op-clearance');
+  b.textContent = g.clearance === 'admin' ? 'Admin' : 'Standard';
+  b.className = 'badge' + (g.clearance === 'admin' ? ' accent' : '');
+  loadDrafts();
   showScreen('app');
   selectMode(g.mode);
-  selectSub(g.sub);
+  renderBuilder();
+  loadData();
 }
 
 function signOut() {
-  if (saveTimer) saveDraftNow();
+  if (saveTimer) saveDraftsNow();
   g.accessKey = ''; g.userName = 'Operator'; g.clearance = 'standard'; g.rememberMe = false;
-  g.serverKeys = new Set();
-  storageRemove('otap_dash_prefs');
-  clearKeyFromHash();
-
-  g_lastOsintRun = null;
-  g_osintQueue.length = 0;
-  OSINT_FIELDS.forEach(id => { $(id).value = ''; });
-  renderQueue(); resetOsintResults();
-  $('osint-to-report').disabled = true;
-  $('osint-keys-panel').hidden = true;
-  clearReportForm(); g_table = { headers: [], rows: [] }; renderTable();
-  setResult('report-result', ''); setResult('import-result', '');
-
+  g.data = null; g.selId = null; g.drafts = []; g.activeDraft = null;
+  storageRemove('otap_dash_prefs'); clearKeyFromHash();
+  $('opp-list').innerHTML = ''; $('opp-detail').innerHTML = ''; $('library').innerHTML = '';
+  $('builder-form').innerHTML = ''; $('builder-side').innerHTML = '';
+  setResult('b-result', '');
   $('key-input').value = ''; $('remember').checked = false; updateLoginBtn();
-  showScreen('login');
-  $('key-input').focus();
+  showScreen('login'); $('key-input').focus();
   showToast('Signed out');
 }
 $('btn-signout').addEventListener('click', signOut);
-
 $('btn-fullscreen').addEventListener('click', async () => {
-  try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-    else await document.exitFullscreen();
-  } catch (e) { showToast('Fullscreen isn’t available in this view', 'error'); }
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); }
+  catch (e) { showToast('Fullscreen isn’t available in this view', 'error'); }
 });
 
 // ═══════════════════════════════════════════════════════════════
-//  TABS — left rail (modes) and report sub-tabs
+//  TABS
 // ═══════════════════════════════════════════════════════════════
 function wireTablist(listEl, onSelect) {
   const tabs = [...listEl.querySelectorAll('[role="tab"]')];
@@ -1151,925 +727,873 @@ function wireTablist(listEl, onSelect) {
     });
   });
 }
-function markSelected(listEl, target) {
-  listEl.querySelectorAll('[role="tab"]').forEach(t => {
-    const on = t.dataset.target === target;
-    t.setAttribute('aria-selected', String(on));
-    t.tabIndex = on ? 0 : -1;
-  });
-}
 function selectMode(mode) {
   g.mode = mode;
-  markSelected($('mode-tabs'), mode);
-  $('panel-osint').hidden = mode !== 'osint';
-  $('panel-report').hidden = mode !== 'report';
-  if (mode === 'report' && g.sub === 'report') autosizeAll();
-}
-function selectSub(sub) {
-  g.sub = sub;
-  markSelected($('sub-tabs'), sub);
-  $('sub-report').hidden = sub !== 'report';
-  $('sub-import').hidden = sub !== 'import';
-  if (sub === 'report') autosizeAll();
+  $('mode-tabs').querySelectorAll('[role="tab"]').forEach(t => {
+    const on = t.dataset.target === mode;
+    t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1;
+  });
+  $('panel-opps').hidden = mode !== 'opps';
+  $('panel-builder').hidden = mode !== 'builder';
+  $('panel-library').hidden = mode !== 'library';
+  if (mode === 'builder') autosizeAll();
 }
 wireTablist($('mode-tabs'), selectMode);
-wireTablist($('sub-tabs'), selectSub);
 
 // ═══════════════════════════════════════════════════════════════
-//  EXTERNAL RESOURCES (formerly Map Mode → Ext tab)
+//  DATA — pipeline Sheet via Apps Script
 // ═══════════════════════════════════════════════════════════════
-function loadExtLinks() {
-  let list = null;
-  try { list = JSON.parse(storageGet('otap_ext_dashboards') || 'null'); } catch (e) {}
-  if (!Array.isArray(list)) list = EXT_DEFAULTS.map(x => Object.assign({}, x));
-  g.extLinks = list.filter(x => x && x.name && safeUrl(x.url));
-  renderExtLinks();
-}
-function saveExtLinks() { storageSet('otap_ext_dashboards', JSON.stringify(g.extLinks)); }
-
-function renderExtLinks() {
-  const ul = $('ext-list');
-  const admin = g.clearance === 'admin';
-  ul.innerHTML = g.extLinks.map((l, i) => {
-    const url = safeUrl(l.url);
-    let host = '';
-    try { host = new URL(url).host.replace(/^www\./, ''); } catch (e) {}
-    return `<li class="link-item">
-      <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">
-        <span class="link-name">${esc(l.name)}<span class="arrow" aria-hidden="true">↗</span></span>
-        <span class="link-url">${esc(host)}</span>
-        <span class="sr-only">(opens in a new tab)</span>
-      </a>
-      ${admin ? `<button type="button" class="icon-btn" data-rm="${i}" aria-label="Remove ${esc(l.name)}">×</button>` : ''}
-    </li>`;
-  }).join('') || '<li class="note" style="padding:4px 10px">No resources listed.</li>';
-  ul.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => {
-    g.extLinks.splice(+b.dataset.rm, 1);
-    saveExtLinks(); renderExtLinks();
-  }));
-  if (!admin) setExtForm(false);
-  $('ext-add-toggle').hidden = !admin || !$('ext-add-form').hidden;
-}
-
-function setExtForm(open) {
-  $('ext-add-form').hidden = !open;
-  $('ext-add-toggle').hidden = open || g.clearance !== 'admin';
-  $('ext-add-toggle').setAttribute('aria-expanded', String(open));
-  if (open) $('ext-name').focus();
-}
-$('ext-add-toggle').addEventListener('click', () => setExtForm(true));
-$('ext-add-cancel').addEventListener('click', () => { setExtForm(false); $('ext-add-toggle').focus(); });
-
-$('ext-add-form').addEventListener('submit', e => {
-  e.preventDefault();
-  const name = $('ext-name').value.trim();
-  let raw = $('ext-url').value.trim();
-  if (raw && !/^[a-z]+:\/\//i.test(raw)) raw = 'https://' + raw;
-  const url = safeUrl(raw);
-  if (!name || !url) { showToast('Enter a name and a web address', 'error'); return; }
-  g.extLinks.push({ name, url });
-  saveExtLinks(); renderExtLinks();
-  $('ext-name').value = ''; $('ext-url').value = '';
-  setExtForm(false);
-  showToast(`Added “${name}”`);
-});
-
-// ═══════════════════════════════════════════════════════════════
-//  OSINT — API KEYS
-//  Preferred: keys stored in Apps Script (setOsintKeys) — the browser
-//  only learns which services are configured. Fallback: a key the
-//  operator saves in this browser, sent with each lookup.
-// ═══════════════════════════════════════════════════════════════
-function osintGetKey(name) { try { return storageGet('otap_osint_' + name) || ''; } catch (e) { return ''; } }
-function osintSetKey(name, val) {
-  try { if (val) storageSet('otap_osint_' + name, val); else storageRemove('otap_osint_' + name); } catch (e) {}
-}
-function osintHasKey(name) { return g.serverKeys.has(name) || !!osintGetKey(name); }
-
-const KEY_GROUPS = {
-  hibp:      { ids: ['hibp'],                    status: 'key-status-hibp',      input: 'key-hibp',       label: 'HaveIBeenPwned' },
-  shodan:    { ids: ['shodan'],                  status: 'key-status-shodan',    input: 'key-shodan',     label: 'Shodan' },
-  hunter:    { ids: ['hunter'],                  status: 'key-status-hunter',    input: 'key-hunter',     label: 'Hunter.io' },
-  numverify: { ids: ['numverify'],               status: 'key-status-numverify', input: 'key-numverify',  label: 'NumVerify' },
-  google:    { ids: ['google_api', 'google_cx'], status: 'key-status-google',    input: 'key-google-api', label: 'Google' },
-};
-const KEY_INPUTS = {
-  hibp: 'key-hibp', shodan: 'key-shodan', hunter: 'key-hunter',
-  numverify: 'key-numverify', google_api: 'key-google-api', google_cx: 'key-google-cx',
-};
-
-function updateOsintKeyStatuses() {
-  for (const cfg of Object.values(KEY_GROUPS)) {
-    const server = cfg.ids.every(k => g.serverKeys.has(k));
-    const ok = cfg.ids.every(osintHasKey);
-    const st = $(cfg.status);
-    st.textContent = server ? 'Set on server ✓' : ok ? 'Saved in this browser' : 'Not configured';
-    st.className = 'key-status' + (server ? ' ok' : ok ? ' local' : '');
-  }
-  for (const [name, inputId] of Object.entries(KEY_INPUTS)) {
-    const input = $(inputId);
-    const btn = document.querySelector(`.key-save[data-key="${name}"]`);
-    if (!input.dataset.ph) input.dataset.ph = input.placeholder;
-    const server = g.serverKeys.has(name);
-    const local = osintGetKey(name);
-    input.disabled = server;
-    btn.disabled = server;
-    input.placeholder = server ? 'Managed on the server' : input.dataset.ph;
-    input.value = server || !local ? '' : (name === 'google_cx' ? local : '••••••••' + local.slice(-4));
+async function loadData() {
+  $('opps-meta').textContent = 'Loading the pipeline…';
+  $('opp-list').innerHTML = '<div class="state loading"><p class="state-title">Loading opportunities…</p></div>';
+  $('opp-detail').innerHTML = '';
+  $('library').innerHTML = '<div class="state loading"><p class="state-title">Loading the library…</p></div>';
+  try {
+    const d = await apiGet({ action: 'getData' });
+    if (isUnknownAction(d)) throw new Error(NEEDS_PHASE7);
+    if (d.error) throw new Error(d.error);
+    g.data = {
+      opportunities: Array.isArray(d.opportunities) ? d.opportunities : [],
+      library: Array.isArray(d.library) ? d.library : [],
+      resources: Array.isArray(d.resources) ? d.resources : [],
+      sheetUrl: safeUrl(d.sheetUrl),
+      fetched: new Date(),
+    };
+    ['opps-sheet', 'lib-sheet'].forEach(id => { const a = $(id); a.href = g.data.sheetUrl || '#'; a.hidden = !g.data.sheetUrl; });
+    $('opps-meta').textContent = `${plural(g.data.opportunities.length, 'opportunity', 'opportunities')} · loaded ${g.data.fetched.toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' })}`;
+    if (!g.selId || !findOpp(g.selId)) g.selId = (sortedFiltered()[0] || {}).ID || null;
+    renderOpps(); renderLibrary(); renderBuilder();
+  } catch (err) {
+    const msg = esc(networkMessage(err));
+    $('opps-meta').textContent = 'Pipeline unavailable';
+    $('opp-list').innerHTML = `<div class="state"><p class="state-title">Couldn't load the pipeline</p><p>${msg}</p><button class="btn btn-sm" type="button" data-action="reload">Try again</button></div>`;
+    $('library').innerHTML = `<div class="state"><p class="state-title">Couldn't load the library</p><p>${msg}</p></div>`;
   }
 }
+$('opps-refresh').addEventListener('click', loadData);
+$('lib-refresh').addEventListener('click', loadData);
+document.addEventListener('click', e => { if (e.target.closest('[data-action="reload"]')) loadData(); });
 
-document.querySelectorAll('.key-save').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const name = btn.dataset.key;
-    const val = $(KEY_INPUTS[name]).value.trim();
-    if (!val || val.startsWith('••')) { showToast('Paste a new key first', 'error'); return; }
-    osintSetKey(name, val);
-    updateOsintKeyStatuses();
-    showToast('Key saved');
+const findOpp = id => (g.data ? g.data.opportunities.find(o => o.ID === id) : null);
+const libText = key => { const e = g.data && g.data.library.find(x => x.Key === key); return e ? e.Text : ''; };
+const libGroup = name => (g.data ? g.data.library.filter(x => x.Group === name).sort((a, b) => (+a.Order || 0) - (+b.Order || 0)) : []);
+
+// ═══════════════════════════════════════════════════════════════
+//  01 OPPORTUNITIES
+// ═══════════════════════════════════════════════════════════════
+(function initFilters() {
+  CLASSES.concat(['Unclassified']).forEach(c => $('f-class').insertAdjacentHTML('beforeend', `<option>${c}</option>`));
+  CALL_STATUSES.forEach(c => $('f-status').insertAdjacentHTML('beforeend', `<option>${c}</option>`));
+  STAGES.forEach(c => $('f-stage').insertAdjacentHTML('beforeend', `<option>${esc(c)}</option>`));
+  ['f-search', 'f-class', 'f-status', 'f-lead', 'f-stage'].forEach(id => $(id).addEventListener('input', renderOpps));
+})();
+
+function deadlineInfo(o) {
+  const d = parseISODate(o.Deadline), st = o['Call status'];
+  if (d) {
+    const n = daysUntil(d);
+    if (n < 0) return { label: fmtDate(d), sub: 'Passed', tone: 'dim', rank: 4, n };
+    const sub = n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : `in ${n} days`;
+    return { label: fmtDate(d), sub, tone: n <= 14 ? 'soon' : n <= 45 ? 'near' : 'open', rank: 0, n };
+  }
+  if (st === 'Rolling') return { label: 'Rolling', sub: 'No deadline', tone: '', rank: 1, n: 9999 };
+  if (st === 'Open') return { label: 'Open', sub: 'See notes', tone: 'open', rank: 1, n: 9999 };
+  if (st === 'Upcoming') return { label: 'Upcoming', sub: 'Next call TBC', tone: '', rank: 2, n: 9999 };
+  return { label: st || 'Closed', sub: '', tone: 'dim', rank: 3, n: 9999 };
+}
+const CLASS_RANK = { Priority: 0, Secondary: 1, Monitor: 2, 'No-Go': 4 };
+function classBadge(c) {
+  const cls = c === 'Priority' ? 'accent' : c === 'Secondary' ? 'strong' : 'dim';
+  return `<span class="badge ${cls}">${esc(c || 'Unclassified')}</span>`;
+}
+function sortedFiltered() {
+  if (!g.data) return [];
+  const q = $('f-search').value.trim().toLowerCase();
+  const fc = $('f-class').value, fs = $('f-status').value, fl = $('f-lead').value, fg = $('f-stage').value;
+  return g.data.opportunities.filter(o => {
+    if (q && !['Funder', 'Opportunity', 'Notes', 'Funding area', 'Alignment', 'Eligibility'].some(k => String(o[k] || '').toLowerCase().includes(q))) return false;
+    if (fc && (fc === 'Unclassified' ? !!o.Class : o.Class !== fc)) return false;
+    if (fs && o['Call status'] !== fs) return false;
+    if (fl && o['OTAP can lead'] !== fl) return false;
+    if (fg && o.Stage !== fg) return false;
+    return true;
+  }).sort((a, b) => {
+    const da = deadlineInfo(a), db = deadlineInfo(b);
+    return (da.rank - db.rank) || (da.n - db.n) || ((CLASS_RANK[a.Class] ?? 3) - (CLASS_RANK[b.Class] ?? 3)) || String(a.Funder).localeCompare(String(b.Funder));
   });
+}
+
+function renderOpps() {
+  if (!g.data) return;
+  const list = sortedFiltered();
+  $('f-count').textContent = `${list.length} of ${g.data.opportunities.length}`;
+  $('opp-list').innerHTML = list.length ? list.map(o => {
+    const dl = deadlineInfo(o);
+    return `<button type="button" class="opp-row" data-opp="${esc(o.ID)}" aria-current="${o.ID === g.selId}">
+      <span><span class="opp-name">${esc(o.Opportunity || 'Untitled')}</span>
+        <span class="opp-sub">${esc(o.Funder || '')}${o.Amount ? ' · ' + esc(o.Amount) : ''}</span>
+        <span class="opp-sub">${esc(o.Stage || 'Discovered')}${o.Owner ? ' · ' + esc(o.Owner) : ''}${o['OTAP can lead'] ? ' · Lead: ' + esc(leadLabel(o['OTAP can lead'])) : ''}</span></span>
+      <span class="opp-side"><span class="dl ${dl.tone}">${esc(dl.label)}<span class="dl-sub">${esc(dl.sub)}</span></span>${classBadge(o.Class)}</span>
+    </button>`;
+  }).join('') : '<p class="opp-empty">No opportunities match these filters.</p>';
+  renderOppDetail();
+}
+function leadLabel(v) { return { Yes: 'OTAP', Partner: 'partner', Unclear: 'unclear', No: 'not eligible' }[v] || v; }
+
+$('opp-list').addEventListener('click', e => {
+  const row = e.target.closest('[data-opp]');
+  if (!row) return;
+  g.selId = row.dataset.opp; g.qualDraft = null;
+  $('opp-list').querySelectorAll('.opp-row').forEach(r => r.setAttribute('aria-current', String(r.dataset.opp === g.selId)));
+  renderOppDetail();
+  $('opp-body').classList.add('show-detail');
+  if (window.matchMedia('(max-width: 900px)').matches) $('opp-detail').scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
 });
 
-function openKeys() { updateOsintKeyStatuses(); $('osint-keys-panel').hidden = false; $('osint-keys-close').focus(); }
-function closeKeys() { $('osint-keys-panel').hidden = true; $('osint-keys-btn').focus(); }
-$('osint-keys-btn').addEventListener('click', openKeys);
-$('osint-keys-close').addEventListener('click', closeKeys);
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('osint-keys-panel').hidden) closeKeys();
+function parseQual(o) { try { const q = JSON.parse(o.Qualification || '{}'); return q && typeof q === 'object' ? q : {}; } catch (e) { return {}; } }
+function suggestClass(q) {
+  const vals = Object.values(q).filter(v => v === 0 || v === 1 || v === 2);
+  if (!vals.length) return null;
+  const pct = Math.round(vals.reduce((a, b) => a + b, 0) / (vals.length * 2) * 100);
+  let cls = pct >= 75 ? 'Priority' : pct >= 50 ? 'Secondary' : pct >= 25 ? 'Monitor' : 'No-Go';
+  if (q[1] === 0) cls = 'No-Go';    // ineligible overrides the score
+  return { pct, cls, rated: vals.length };
+}
+
+function renderOppDetail() {
+  const el = $('opp-detail');
+  const o = g.selId && findOpp(g.selId);
+  if (!o) { el.innerHTML = '<p class="opp-empty">Select an opportunity to see its details.</p>'; return; }
+  if (!g.qualDraft) g.qualDraft = parseQual(o);
+  const dl = deadlineInfo(o);
+  const src = safeUrl(o['Source URL']);
+  const doc = safeUrl(o['Proposal doc']);
+  const stale = /not re-checked/i.test(o['Last checked'] || '') || (() => { const d = parseISODate(o['Last checked']); return d ? daysUntil(d) < -60 : true; })();
+  const fact = (k, v) => `<div><div class="fact-k">${k}</div><div class="fact-v">${esc(v || '—')}</div></div>`;
+  const block = (k, v) => v ? `<div class="block"><div class="block-k">${k}</div><div class="block-v">${esc(v)}</div></div>` : '';
+  const sug = suggestClass(g.qualDraft);
+
+  el.innerHTML = `
+    <button class="btn btn-xs btn-ghost opp-back" type="button" data-action="back">← All opportunities</button>
+    <p class="eyebrow">${esc(o['Funder family'] || 'Opportunity')}</p>
+    <h2 class="detail-title">${esc(o.Opportunity)}</h2>
+    <p class="opp-sub">${esc(o.Funder)}</p>
+    <div class="detail-links">
+      ${classBadge(o.Class)}
+      ${src ? `<a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Funder page ↗<span class="sr-only"> (opens in a new tab)</span></a>` : ''}
+      <span class="${stale ? 'warn-text' : 'meta'}" style="font-size:12px">Last checked: ${esc(o['Last checked'] || 'never')}${stale ? ' — re-check before writing' : ''}</span>
+    </div>
+    <div class="facts">
+      ${fact('Amount', o.Amount)}
+      <div><div class="fact-k">Deadline</div><div class="fact-v"><span class="dl ${dl.tone}">${esc(dl.label)}</span>${dl.sub ? ' · ' + esc(dl.sub) : ''}</div></div>
+      ${fact('Lead applicant', o['Lead applicant'])}
+      ${fact('Cash contribution', o['Cash contribution'])}
+      ${fact('Document type', o['Document type'])}
+      ${fact('Funding area', o['Funding area'])}
+    </div>
+    ${block('Deadline note', o['Deadline note'])}
+    ${block('Eligibility', o.Eligibility)}
+    ${block('Required documents', o['Required documents'])}
+    ${block('Alignment with OTAP', o.Alignment)}
+    ${block('Notes', o.Notes)}
+    ${doc ? `<div class="block"><div class="block-k">Proposal</div><div class="block-v"><a href="${esc(doc)}" target="_blank" rel="noopener noreferrer">Open the proposal Doc ↗</a></div></div>` : ''}
+
+    <h3 class="subhead">Pipeline</h3>
+    <div class="row-actions">
+      <div class="field"><label class="field-label" for="d-stage">Stage</label>
+        <select class="select" id="d-stage">${STAGES.map(s => `<option${s === (o.Stage || 'Discovered') ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></div>
+      <div class="field"><label class="field-label" for="d-owner">Owner</label>
+        <input class="input" id="d-owner" value="${esc(o.Owner || '')}" placeholder="Who is responsible"></div>
+      <button class="btn btn-sm" type="button" data-action="save-pipeline">Save</button>
+    </div>
+    ${o['Updated by'] ? `<p class="meta" style="margin-top:8px">Last updated by ${esc(o['Updated by'])} · ${esc(o['Updated at'] || '')}</p>` : ''}
+
+    <h3 class="subhead">Qualification</h3>
+    <p class="qual-hint">Rate how favourable each criterion is for OTAP. Leave “?” where you don't know yet.</p>
+    <div>${CRITERIA.map((c, i) => `
+      <div class="qual-row"><span>${esc(c)}</span>
+        <span class="seg" role="group" aria-label="${esc(c)}">${[[2, 'Strong'], [1, 'Partial'], [0, 'Weak'], [null, '?']].map(([v, l]) =>
+          `<button type="button" data-q="${i}" data-v="${v === null ? '' : v}" aria-pressed="${(g.qualDraft[i] ?? null) === v}">${l}</button>`).join('')}</span>
+      </div>`).join('')}</div>
+    <div class="score">${sug ? `<strong>${sug.pct}%</strong> <span>suggests <b style="font-weight:400;color:var(--white)">${sug.cls}</b> · ${sug.rated} of ${CRITERIA.length} rated</span>` : '<span>Rate at least one criterion to get a suggested class.</span>'}</div>
+    <div class="row-actions">
+      <div class="field"><label class="field-label" for="d-class">Class</label>
+        <select class="select" id="d-class"><option value="">Unclassified</option>${CLASSES.map(c => `<option${c === (o.Class || '') ? ' selected' : ''}>${c}</option>`).join('')}</select></div>
+      <button class="btn btn-sm" type="button" data-action="save-qual">Save classification</button>
+    </div>
+
+    <h3 class="subhead">Next step</h3>
+    <button class="btn btn-primary" type="button" data-action="start-proposal">Start a proposal <span aria-hidden="true">→</span></button>
+  `;
+}
+
+$('opp-detail').addEventListener('click', async e => {
+  const o = g.selId && findOpp(g.selId);
+  if (!o) return;
+  const qb = e.target.closest('[data-q]');
+  if (qb) {
+    const i = +qb.dataset.q, v = qb.dataset.v === '' ? null : +qb.dataset.v;
+    if (v === null) delete g.qualDraft[i]; else g.qualDraft[i] = v;
+    const sug = suggestClass(g.qualDraft);
+    renderOppDetail();
+    if (sug) $('d-class').value = sug.cls;
+    const again = $('opp-detail').querySelector(`[data-q="${i}"][data-v="${v === null ? '' : v}"]`);
+    if (again) again.focus();
+    return;
+  }
+  const act = e.target.closest('[data-action]');
+  if (!act) return;
+  if (act.dataset.action === 'back') { $('opp-body').classList.remove('show-detail'); return; }
+  if (act.dataset.action === 'start-proposal') { startProposalFromOpp(o); return; }
+  if (act.dataset.action === 'save-pipeline') {
+    await saveOpp(o, { Stage: $('d-stage').value, Owner: $('d-owner').value.trim() }, act, 'Pipeline updated');
+  }
+  if (act.dataset.action === 'save-qual') {
+    const sug = suggestClass(g.qualDraft);
+    await saveOpp(o, { Class: $('d-class').value, Score: sug ? sug.pct + '%' : '', Qualification: JSON.stringify(g.qualDraft) }, act, 'Classification saved');
+  }
 });
 
+async function saveOpp(o, fields, btn, okMsg) {
+  setBusy(btn, true, 'Saving…');
+  try {
+    const d = await apiPost({ action: 'updateOpportunity', id: o.ID, fields });
+    if (isUnknownAction(d)) throw new Error(NEEDS_PHASE7);
+    if (d.error) throw new Error(d.error);
+    Object.assign(o, fields, { 'Updated by': g.userName, 'Updated at': new Date().toLocaleString('en-CA', { dateStyle: 'short', timeStyle: 'short' }) });
+    g.qualDraft = null;
+    renderOpps();
+    showToast(okMsg);
+  } catch (err) {
+    showToast(networkMessage(err), 'error');
+    setBusy(btn, false);
+  }
+}
+
 // ═══════════════════════════════════════════════════════════════
-//  OSINT — ENGINE
+//  02 PROPOSAL BUILDER — schema (OTAP Grant Proposal Template A–M)
 // ═══════════════════════════════════════════════════════════════
-const OSINT_CARDS = [
-  { id: 'hibp',      mono: 'BR', title: 'Breach exposure',       subtitle: 'HaveIBeenPwned v3',    trigger: 'email',             keys: ['hibp'],                    keyUrl: 'https://haveibeenpwned.com/API/Key' },
-  { id: 'shodan',    mono: 'IP', title: 'IP / device footprint', subtitle: 'Shodan',               trigger: 'IP or domain',      keys: ['shodan'],                  keyUrl: 'https://account.shodan.io/' },
-  { id: 'hunter',    mono: 'EM', title: 'Email intel',           subtitle: 'Hunter.io',            trigger: 'email or domain',   keys: ['hunter'],                  keyUrl: 'https://hunter.io/api' },
-  { id: 'numverify', mono: 'PH', title: 'Phone intel',           subtitle: 'NumVerify',            trigger: 'phone',             keys: ['numverify'],               keyUrl: 'https://numverify.com/' },
-  { id: 'google',    mono: 'WB', title: 'Web presence',          subtitle: 'Google Custom Search', trigger: 'name or username',  keys: ['google_api', 'google_cx'], keyUrl: 'https://developers.google.com/custom-search/v1/overview' },
+const ALL = ['concept', 'loi', 'full'];
+const CF = ['concept', 'full'];
+const SECTIONS = [
+  { id: 'A', title: 'Organisational information', types: ALL, kind: 'org' },
+  { id: 'B', title: 'Relevant OTAP expertise', types: CF, kind: 'core',
+    intro: "Funders rarely want the whole organisation. Tick only the core areas this funder cares about, then tailor the text." },
+  { id: 'C', title: 'Project information', types: ALL, fields: [
+    { k: 'title', label: 'Project title', type: 'text', req: true },
+    { k: 'area', label: 'Funding area', type: 'select', options: FUNDING_AREAS, types: CF },
+    { k: 'location', label: 'Project location(s)', type: 'text', types: CF },
+    { k: 'start', label: 'Start', type: 'date', half: true, types: CF },
+    { k: 'end', label: 'End', type: 'date', half: true, types: CF },
+    { k: 'lead', label: 'Project lead', type: 'text', types: ['full'] },
+    { k: 'summary', label: 'Project summary', type: 'textarea', words: [60, 100], req: true, hint: 'About 100 words: what, where, who, and the change it produces.' },
+    { k: 'description', label: 'Project description', type: 'textarea', words: [250, 500], types: CF, req: true,
+      consider: ['What is the project?', 'Where will it operate?', 'Who will participate?', 'What will OTAP actually do?', "What makes OTAP's approach distinctive?", 'What change should occur as a result?'] },
+  ] },
+  { id: 'D', title: 'Problem and need', types: ALL,
+    intro: 'As a strategic foresight organisation, the “why now?” should be especially strong: identify emerging risks before they become harder or more expensive to address.',
+    fields: [{ k: 'need', label: 'Problem / need statement', type: 'textarea', words: { concept: [250, 500], loi: [100, 250], full: [250, 500] }, req: true,
+      consider: ['Context — what is happening?', 'Evidence — what research or data shows the problem?', 'Gap — what is currently missing?', 'Consequence — what happens if it is not addressed?', 'Opportunity — why is intervention possible or important now?', "OTAP's role — why is OTAP positioned to contribute?"] }] },
+  { id: 'E', title: 'Goals, objectives and activities', types: CF,
+    fields: [{ k: 'goal', label: 'Overall goal', type: 'textarea', small: true, words: [0, 60], req: true }],
+    groups: [{ k: 'objectives', label: 'Objective', min: 1, max: 4, fields: [
+      { k: 'objective', label: 'Objective', type: 'textarea', small: true },
+      { k: 'activities', label: 'Activities — what OTAP does (one per line)', type: 'textarea', small: true },
+      { k: 'output', label: 'Expected output — what OTAP produces', type: 'textarea', small: true },
+      { k: 'outcome', label: 'Expected outcome — what changes because OTAP did it', type: 'textarea', small: true },
+    ] }] },
+  { id: 'F', title: 'Alignment with the funder', types: ALL, warn: 'Write this section fresh for every application.',
+    fields: [{ k: 'alignment', label: "How does this initiative align with the funder's mission, priorities and desired outcomes?", type: 'textarea',
+      words: { concept: [100, 300], loi: [60, 150], full: [150, 400] }, req: true,
+      example: '[FUNDER] prioritises [PRIORITIES]. OTAP’s proposed [PROJECT] directly contributes to this priority by [ACTIONS]. This will support the shared objective of [MISSION].' }] },
+  { id: 'G', title: 'Participants and beneficiaries', types: ['full'],
+    intro: '“Beneficiaries” may not fit. Consider participants, decision-makers, practitioners, institutions, policymakers, analysts, communities or emerging professionals.',
+    fields: [
+      { k: 'primary', label: 'Primary participants / beneficiaries', type: 'text' },
+      { k: 'secondary', label: 'Secondary participants / beneficiaries', type: 'text' },
+      { k: 'reachDirect', label: 'Estimated reach — direct', type: 'text', half: true },
+      { k: 'reachIndirect', label: 'Estimated reach — indirect', type: 'text', half: true },
+      { k: 'why', label: 'Why has this group been selected?', type: 'textarea', small: true },
+      { k: 'engage', label: 'How will they be engaged?', type: 'textarea', small: true },
+    ] },
+  { id: 'H', title: 'Monitoring, evaluation and learning', types: ['full'],
+    groups: [{ k: 'mel', label: 'Indicator', min: 1, max: 8, fields: [
+      { k: 'outcome', label: 'Intended outcome', type: 'text' }, { k: 'indicator', label: 'Indicator', type: 'text' },
+      { k: 'baseline', label: 'Baseline', type: 'text', half: true }, { k: 'target', label: 'Target', type: 'text', half: true },
+      { k: 'method', label: 'Measurement method', type: 'text', half: true }, { k: 'frequency', label: 'Frequency', type: 'text', half: true },
+      { k: 'owner', label: 'Person responsible', type: 'text' },
+    ] }],
+    fields: [{ k: 'melUse', label: 'How will findings be used?', type: 'textarea', small: true }] },
+  { id: 'I', title: 'Organisational capacity', types: ALL,
+    intro: 'OTAP has no record of funded delivery yet. Lead with methodology, team expertise, publications and partnerships — and never overstate.',
+    fields: [{ k: 'capacity', label: 'Why is OTAP positioned to deliver this successfully?', type: 'textarea', words: { concept: [80, 200], loi: [60, 150], full: [200, 500] }, req: true,
+      consider: ['Relevant organisational experience', 'Subject-matter expertise', 'Leadership / team expertise', 'Research and publications', 'Partnerships and networks', 'Geographic expertise', 'Methodologies and frameworks (Peace-Intelligence Framework)', 'Convening capacity'] }] },
+  { id: 'J', title: 'Partnerships', types: ['full'],
+    groups: [{ k: 'partners', label: 'Partner', min: 0, max: 6, fields: [
+      { k: 'org', label: 'Organisation', type: 'text' }, { k: 'role', label: 'Role', type: 'text' },
+      { k: 'relationship', label: 'Relationship', type: 'select', options: ['Existing', 'New'], half: true },
+      { k: 'kind', label: 'Contribution type', type: 'select', options: ['Financial', 'In-kind', 'Both', 'None'], half: true },
+      { k: 'contribution', label: 'Contribution', type: 'text', half: true },
+      { k: 'letter', label: 'Letter of support available', type: 'select', options: ['Yes', 'No', 'Requested'], half: true },
+    ] }] },
+  { id: 'K', title: 'Sustainability', types: ['full'],
+    intro: 'Do not ask only whether an intervention can be sustained. Ask whether it leaves stakeholders better prepared for what comes next. SDG alignment can support relevance but should not define impact.',
+    fields: [{ k: 'sustain', label: "How will the project's impact continue beyond the grant period?", type: 'textarea', words: [150, 400],
+      consider: ['Lasting capacity', 'Anticipatory capacity', 'Adaptability', 'Risk mitigation', 'Institutionalisation', 'Knowledge continuity', 'Scalability / transferability', 'Partnership continuity', 'Financial continuity'] }] },
+  { id: 'L', title: 'Budget and financing', types: ALL, warn: "Never invent figures. Get real numbers from whoever manages OTAP's finances, and partner costs from the partner.",
+    fields: [
+      { k: 'currency', label: 'Currency', type: 'select', options: ['CAD', 'USD', 'EUR', 'GBP'], half: true },
+      { k: 'total', label: 'Total project cost', type: 'money', half: true, types: CF },
+      { k: 'requested', label: 'Amount requested', type: 'money', half: true, req: true },
+      { k: 'confirmed', label: 'Confirmed funding', type: 'money', half: true, types: ['full'] },
+      { k: 'pending', label: 'Pending funding', type: 'money', half: true, types: ['full'] },
+      { k: 'gap', label: 'Remaining funding gap', type: 'computed', half: true, types: ['full'] },
+      { k: 'other', label: 'Other funding sources', type: 'text', types: ['full'] },
+      { k: 'gapPlan', label: 'If a funding gap exists, how will it be addressed?', type: 'textarea', small: true, types: ['full'] },
+    ],
+    groups: [{ k: 'budget', label: 'Budget line', min: 0, max: 12, types: ['full'], fields: [
+      { k: 'category', label: 'Category', type: 'text', half: true }, { k: 'amount', label: 'Amount', type: 'money', half: true },
+      { k: 'justification', label: 'What it buys and why it is necessary', type: 'text' },
+    ] }] },
+  { id: 'M', title: 'Risk management', types: ['full'],
+    intro: 'Categories: operational, political/contextual, financial, partnership, security, data/information, reputational and delivery.',
+    groups: [{ k: 'risks', label: 'Risk', min: 1, max: 8, fields: [
+      { k: 'risk', label: 'Risk', type: 'text' },
+      { k: 'likelihood', label: 'Likelihood', type: 'select', options: ['Low', 'Medium', 'High'], half: true },
+      { k: 'impact', label: 'Impact', type: 'select', options: ['Low', 'Medium', 'High'], half: true },
+      { k: 'mitigation', label: 'Mitigation', type: 'text' },
+    ] }] },
 ];
-const STATUS_LABEL = { idle: 'Not run', loading: 'Running', ok: 'Done', alert: 'Alert', 'no-key': 'Key needed', error: 'Error' };
-const STATUS_CLASS = { idle: '', loading: 'running', ok: 'accent', alert: 'alert', 'no-key': 'warn', error: 'warn' };
+const inType = (item, t) => !item.types || item.types.includes(t);
+const wordRange = (f, t) => !f.words ? null : Array.isArray(f.words) ? f.words : f.words[t] || null;
 
-let g_osintRunning = false;
-let g_lastOsintRun = null;   // { timestamp, operator, targets: [{ label, inputs, cards: { id: {status,data,error} } }] }
-const g_osintQueue = [];     // [{ label, inputs, status }]
-
-function osintGetInputs() {
+// ── Drafts (this browser, per operator) ──────────────────────────
+let saveTimer = null, checksTimer = null;
+function draftsKey() { return 'otap_drafts_' + keySlug(); }
+function newDraft(o) {
+  const t = o ? docTypeFromOpp(o['Document type']) : 'concept';
   return {
-    email:  $('osint-email').value.trim(),
-    ip:     $('osint-ip').value.trim(),
-    phone:  $('osint-phone').value.trim(),
-    name:   $('osint-name').value.trim(),
-    domain: $('osint-domain').value.trim(),
+    id: 'd' + Date.now().toString(36), created: Date.now(), updated: Date.now(),
+    docType: t, oppId: o ? o.ID : '', funder: o ? o.Funder : '', program: o ? o.Opportunity : '',
+    family: o ? (o['Funder family'] || '') : '', deadline: o && parseISODate(o.Deadline) ? o.Deadline : '',
+    preparedBy: g.userName, mission: '',
+    f: { currency: /EUR/.test(o && o.Amount || '') ? 'EUR' : /USD/.test(o && o.Amount || '') ? 'USD' : 'CAD', area: o ? (o['Funding area'] || '') : '' },
+    g: { objectives: [{}], mel: [{}], risks: [{}], partners: [], budget: [] },
+    core: {}, check: {},
   };
 }
-function osintHasAnyInput(v) { v = v || osintGetInputs(); return !!(v.email || v.ip || v.phone || v.name || v.domain); }
-function subjectOf(v) { return v.email || v.name || v.ip || v.phone || v.domain || 'Unknown subject'; }
-
-function updateRunBtn() {
-  if (g_osintRunning) return;
-  const btn = $('osint-run');
-  const typed = osintHasAnyInput();
-  const extra = typed && !g_osintQueue.some(q => q.label === subjectOf(osintGetInputs())) ? 1 : 0;
-  const n = g_osintQueue.length + extra;
-  btn.disabled = n === 0;
-  btn.textContent = g_osintQueue.length ? `Run queue (${n})` : 'Run OSINT';
+function docTypeFromOpp(s) { s = String(s || '').toLowerCase(); return s.includes('concept') ? 'concept' : s.includes('inquiry') || s.includes('loi') ? 'loi' : 'full'; }
+function loadDrafts() {
+  let s = null;
+  try { s = JSON.parse(storageGet(draftsKey()) || 'null'); } catch (e) {}
+  g.drafts = s && Array.isArray(s.drafts) ? s.drafts : [];
+  g.activeDraft = s && g.drafts.some(d => d.id === s.active) ? s.active : (g.drafts[0] || {}).id || null;
 }
-OSINT_FIELDS.forEach(id => $(id).addEventListener('input', updateRunBtn));
-
-function cardShouldRun(id, v) {
-  if (id === 'hibp')      return !!v.email;
-  if (id === 'shodan')    return !!(v.ip || v.domain);
-  if (id === 'hunter')    return !!(v.email || v.domain);
-  if (id === 'numverify') return !!v.phone;
-  if (id === 'google')    return !!(v.name || v.email);
-  return false;
-}
-function idleReason(id) {
-  return {
-    hibp: 'Needs an email address.', shodan: 'Needs an IP address or domain.',
-    hunter: 'Needs an email address or domain.', numverify: 'Needs a phone number.',
-    google: 'Needs a name, username or email.',
-  }[id] || 'Not run.';
-}
-function proxyParams(id, v) {
-  switch (id) {
-    case 'hibp':      return { email: v.email, key: osintGetKey('hibp') };
-    case 'shodan':    return { query: v.ip || v.domain, key: osintGetKey('shodan') };
-    case 'hunter':    return { email: v.email, domain: v.domain, key: osintGetKey('hunter') };
-    case 'numverify': return { phone: v.phone, key: osintGetKey('numverify') };
-    case 'google':    return { query: v.name || v.email, key: osintGetKey('google_api'), cx: osintGetKey('google_cx') };
-  }
-  return {};
-}
-async function callOsintProxy(api, params) {
-  const data = await apiPost({ action: 'osint', api, params }, 45000);
-  if (data.error) throw new Error(data.error);
-  return data.result;
-}
-function detectAlert(id, d) {
-  if (!d) return false;
-  if (id === 'hibp')   return Array.isArray(d) && d.length > 0;
-  if (id === 'shodan') return !!(d.vulns && Object.keys(d.vulns).length);
-  return false;
-}
-
-async function runOsintCard(card, inputs) {
-  if (!card.keys.every(osintHasKey)) { renderOsintCard(card, 'no-key'); return { status: 'no-key' }; }
-  if (!cardShouldRun(card.id, inputs)) { renderOsintCard(card, 'idle'); return { status: 'idle' }; }
-  renderOsintCard(card, 'loading');
+function saveDraftsNow() {
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!g.accessKey) return;
   try {
-    const data = await callOsintProxy(card.id, proxyParams(card.id, inputs));
-    const status = detectAlert(card.id, data) ? 'alert' : 'ok';
-    renderOsintCard(card, status, data);
-    return { status, data };
-  } catch (err) {
-    const msg = networkMessage(err);
-    renderOsintCard(card, 'error', { error: msg });
-    return { status: 'error', error: msg };
-  }
+    storageSet(draftsKey(), JSON.stringify({ drafts: g.drafts, active: g.activeDraft }));
+    $('draft-status').textContent = 'Draft saved ' + new Date().toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' }) + ' · stored in this browser';
+  } catch (e) { $('draft-status').textContent = 'Draft could not be saved in this browser'; }
 }
-
-async function runTarget(target, idx, total) {
-  $('osint-subject').textContent = target.label;
-  $('osint-meta').textContent = (total > 1 ? `Target ${idx} of ${total} · ` : '') +
-    'Started ' + new Date().toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' });
-  $('osint-results').innerHTML = '';
-  const cards = {};
-  await Promise.allSettled(OSINT_CARDS.map(async c => { cards[c.id] = await runOsintCard(c, target.inputs); }));
-  return { label: target.label, inputs: target.inputs, cards };
+function touchDraft() {
+  const d = curDraft(); if (d) d.updated = Date.now();
+  $('draft-status').textContent = 'Saving draft…';
+  clearTimeout(saveTimer); saveTimer = setTimeout(saveDraftsNow, 600);
 }
+const curDraft = () => g.drafts.find(d => d.id === g.activeDraft) || null;
+const draftName = d => (d.f && d.f.title) || [d.funder, d.program].filter(Boolean).join(' — ') || 'Untitled proposal';
+window.addEventListener('pagehide', () => { if (saveTimer) saveDraftsNow(); });
 
-async function runOsint() {
-  if (g_osintRunning) return;
-  const current = osintGetInputs();
-  const targets = g_osintQueue.map(q => ({ label: q.label, inputs: q.inputs }));
-  if (osintHasAnyInput(current) && !targets.some(t => t.label === subjectOf(current))) {
-    targets.push({ label: subjectOf(current), inputs: current });
-  }
-  if (!targets.length) return;
-
-  g_osintRunning = true;
-  const btn = $('osint-run');
-  setBusy(btn, true, 'Running…');
-  renderQueue();
-
-  const out = [];
-  for (let i = 0; i < targets.length; i++) {
-    const q = g_osintQueue.find(x => x.label === targets[i].label);
-    if (q) { q.status = 'running'; renderQueue(); }
-    out.push(await runTarget(targets[i], i + 1, targets.length));
-    if (q) { q.status = 'done'; renderQueue(); }
-  }
-
-  g_lastOsintRun = { timestamp: new Date(), operator: g.userName, targets: out };
-  g_osintQueue.length = 0;
-  g_osintRunning = false;
-  setBusy(btn, false);
-  renderQueue(); updateRunBtn();
-  $('osint-to-report').disabled = false;
-  showToast(out.length > 1 ? `Queue complete — ${out.length} targets processed` : 'OSINT query complete');
+function startProposalFromOpp(o) {
+  const d = newDraft(o);
+  g.drafts.unshift(d); g.activeDraft = d.id;
+  saveDraftsNow(); renderBuilder(); selectMode('builder');
+  $('builder-main').scrollTop = 0;
+  showToast('New draft started from this opportunity');
 }
-$('osint-form').addEventListener('submit', e => { e.preventDefault(); runOsint(); });
-
-// ── Queue (up to 10 targets) ─────────────────────────────────────
-$('osint-queue-add').addEventListener('click', () => {
-  const v = osintGetInputs();
-  if (!osintHasAnyInput(v)) { showToast('Enter at least one field to queue', 'error'); return; }
-  const label = subjectOf(v);
-  if (g_osintQueue.some(q => q.label === label)) { showToast('Already in the queue'); return; }
-  if (g_osintQueue.length >= 10) { showToast('Queue is full (10 targets)', 'error'); return; }
-  g_osintQueue.push({ label, inputs: v, status: 'pending' });
-  OSINT_FIELDS.forEach(id => { $(id).value = ''; });
-  renderQueue(); updateRunBtn();
-  $('osint-email').focus();
-  showToast(`Queued “${label}”`);
+$('b-new').addEventListener('click', () => {
+  const d = newDraft(null);
+  g.drafts.unshift(d); g.activeDraft = d.id;
+  saveDraftsNow(); renderBuilder(); $('builder-main').scrollTop = 0;
 });
+$('b-delete').addEventListener('click', () => {
+  const d = curDraft(); if (!d) return;
+  if (!confirm(`Delete the draft “${draftName(d)}” from this browser? This can't be undone.`)) return;
+  g.drafts = g.drafts.filter(x => x.id !== d.id);
+  g.activeDraft = (g.drafts[0] || {}).id || null;
+  saveDraftsNow(); renderBuilder();
+});
+$('b-draft').addEventListener('change', e => { g.activeDraft = e.target.value; saveDraftsNow(); renderBuilder(); $('builder-main').scrollTop = 0; });
 
-function renderQueue() {
-  const el = $('osint-queue');
-  if (!g_osintQueue.length) { el.hidden = true; el.innerHTML = ''; return; }
-  el.hidden = false;
-  el.innerHTML = `<span class="meta">Queue · ${g_osintQueue.length}/10</span>` + g_osintQueue.map((q, i) => {
-    const cls = q.status === 'running' ? 'running' : q.status === 'done' ? 'accent' : '';
-    const rm = q.status === 'pending' && !g_osintRunning
-      ? `<button type="button" class="icon-btn" data-qrm="${i}" aria-label="Remove ${esc(q.label)} from queue">×</button>` : '';
-    return `<div class="queue-item"><span class="queue-label" title="${esc(q.label)}">${esc(q.label)}</span><span class="badge ${cls}">${q.status}</span>${rm}</div>`;
-  }).join('');
-  el.querySelectorAll('[data-qrm]').forEach(b => b.addEventListener('click', () => {
-    g_osintQueue.splice(+b.dataset.qrm, 1);
-    renderQueue(); updateRunBtn();
-  }));
+// ── Rendering ────────────────────────────────────────────────────
+function renderBuilder() {
+  const d = curDraft();
+  $('b-draft').innerHTML = g.drafts.length
+    ? g.drafts.map(x => `<option value="${esc(x.id)}"${x.id === g.activeDraft ? ' selected' : ''}>${esc(draftName(x))}</option>`).join('')
+    : '<option value="">No drafts</option>';
+  $('b-draft').disabled = !g.drafts.length;
+  $('b-delete').disabled = !d; $('b-copy').disabled = !d; $('b-create').disabled = !d;
+  if (!d) {
+    $('b-title').textContent = 'Proposal Builder';
+    $('draft-status').textContent = 'No draft yet';
+    $('b-words').textContent = '';
+    $('builder-form').innerHTML = `<div class="state" style="margin:24px 0"><p class="state-title">Start a proposal</p>
+      <p>Open an opportunity in the pipeline and choose <strong>Start a proposal</strong>, or start a blank draft. The builder follows OTAP's Grant Proposal Template and shows only the sections the document type needs.</p>
+      <button class="btn btn-sm btn-primary" type="button" data-action="blank">+ Blank draft</button></div>`;
+    $('builder-side').innerHTML = '';
+    return;
+  }
+  $('b-title').textContent = draftName(d);
+  $('builder-form').innerHTML = setupHTML(d) + SECTIONS.filter(s => inType(s, d.docType)).map((s, i) => sectionHTML(s, i + 1, d)).join('');
+  renderSide();
+  autosizeAll();
+  updateWordTotals();
 }
+$('builder-form').addEventListener('click', e => { if (e.target.closest('[data-action="blank"]')) $('b-new').click(); });
 
-function resetOsintResults() {
-  $('osint-subject').textContent = 'Enter subject details to begin';
-  $('osint-meta').textContent = 'OTAP OSINT engine v1.0';
-  $('osint-results').innerHTML = `<div class="empty">
-    <div class="empty-dot" aria-hidden="true"></div>
-    <p class="empty-title">No lookup yet</p>
-    <p class="empty-text">Fill in at least one field and run OSINT. Each source reports back as it responds. Queue up to ten targets to run them in one pass.</p>
+function setupHTML(d) {
+  const opps = g.data ? g.data.opportunities : [];
+  const dt = DOC_TYPES[d.docType];
+  return `<div class="setup">
+    <div class="grid2">
+      <div class="field"><label class="field-label" for="s-doctype">Document type</label>
+        <select class="select" id="s-doctype" data-setup="docType">${Object.entries(DOC_TYPES).map(([k, v]) => `<option value="${k}"${k === d.docType ? ' selected' : ''}>${v.label}</option>`).join('')}</select></div>
+      <div class="field"><label class="field-label" for="s-opp">Pipeline opportunity</label>
+        <select class="select" id="s-opp" data-setup="oppId"><option value="">Not linked</option>${opps.map(o => `<option value="${esc(o.ID)}"${o.ID === d.oppId ? ' selected' : ''}>${esc(o.Funder)} — ${esc(o.Opportunity)}</option>`).join('')}</select></div>
+    </div>
+    <p class="doctype-note">${esc(dt.note)}</p>
+    <div class="grid2">
+      <div class="field"><label class="field-label" for="s-funder">Funder</label><input class="input" id="s-funder" data-setup="funder" value="${esc(d.funder)}"></div>
+      <div class="field"><label class="field-label" for="s-program">Program / call</label><input class="input" id="s-program" data-setup="program" value="${esc(d.program)}"></div>
+      <div class="field"><label class="field-label" for="s-family">Funder family</label>
+        <select class="select" id="s-family" data-setup="family"><option value="">Choose…</option>${Object.keys(FUNDER_LANGUAGE).map(f => `<option${f === d.family ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></div>
+      <div class="field"><label class="field-label" for="s-deadline">Deadline</label><input class="input" type="date" id="s-deadline" data-setup="deadline" value="${esc(d.deadline)}"></div>
+      <div class="field"><label class="field-label" for="s-by">Prepared by</label><input class="input" id="s-by" data-setup="preparedBy" value="${esc(d.preparedBy)}"></div>
+    </div>
   </div>`;
 }
 
-// ── Card rendering ───────────────────────────────────────────────
-function renderOsintCard(card, status, data) {
-  let el = $('osint-card-' + card.id);
-  if (!el) {
-    el = document.createElement('article');
-    el.id = 'osint-card-' + card.id;
-    el.className = 'card';
-    $('osint-results').appendChild(el);
-  }
-  const open = status === 'ok' || status === 'alert' || status === 'error';
-  el.dataset.status = status;
-  el.innerHTML = `
-    <button type="button" class="card-head" aria-expanded="${open}" aria-controls="osint-body-${card.id}">
-      <span class="card-id">
-        <span class="mono-tile" aria-hidden="true">${card.mono}</span>
-        <span><span class="card-title">${card.title}</span><span class="card-sub">${card.subtitle} · runs on ${card.trigger}</span></span>
-      </span>
-      <span class="badge ${STATUS_CLASS[status]}">${STATUS_LABEL[status]}</span>
-    </button>
-    <div class="card-body" id="osint-body-${card.id}" ${open ? '' : 'hidden'}>${buildCardBody(card, status, data)}</div>`;
-  const head = el.querySelector('.card-head');
-  const body = el.querySelector('.card-body');
-  head.addEventListener('click', () => {
-    const show = body.hidden;
-    body.hidden = !show;
-    head.setAttribute('aria-expanded', String(show));
-  });
+function sectionHTML(s, n, d) {
+  let body = '';
+  if (s.intro) body += `<p class="section-intro">${esc(s.intro)}</p>`;
+  if (s.warn) body += `<p class="callout">${esc(s.warn)}</p>`;
+  if (s.kind === 'org') body += orgHTML(d);
+  if (s.kind === 'core') body += coreHTML(d);
+  if (s.fields) body += fieldsHTML(s.fields.filter(f => inType(f, d.docType)), d, null);
+  (s.groups || []).filter(gr => inType(gr, d.docType)).forEach(gr => { body += groupHTML(gr, d); });
+  return `<section class="section" id="sec-${s.id}" aria-labelledby="sec-${s.id}-t">
+    <div class="section-num" aria-hidden="true">${String(n).padStart(2, '0')}<small>§${s.id}</small></div>
+    <div><div class="section-head"><h2 class="section-title" id="sec-${s.id}-t">${esc(s.title)}</h2></div>${body}</div>
+  </section>`;
 }
 
-function row(k, v, cls) {
-  return `<div class="row"><span class="row-k">${esc(k)}</span><span class="row-v ${cls || ''}">${esc(v)}</span></div>`;
+const ORG_SHORT = ['legal_name', 'operating_name', 'legal_status', 'established', 'website', 'contact_name', 'contact_title', 'contact_email'];
+const ORG_FULL = ['legal_name', 'operating_name', 'website', 'legal_status', 'corp_number', 'established', 'hq', 'reach', 'contact_name', 'contact_title', 'contact_email', 'contact_phone'];
+function orgKeys(d) { return d.docType === 'full' ? ORG_FULL : ORG_SHORT; }
+function defaultMission(d) { return d.docType === 'full' ? 'mission_medium' : 'mission_short'; }
+function orgHTML(d) {
+  if (!g.data || !g.data.library.length) return '<p class="callout">The Library hasn\'t loaded, so organisation details can\'t be filled in yet.</p>';
+  const rows = orgKeys(d).map(k => g.data.library.find(x => x.Key === k)).filter(Boolean);
+  const ms = libGroup('Mission statements');
+  const cur = d.mission || defaultMission(d);
+  return `<p class="section-intro">Filled in from the Library. Edit the source text in the Sheet's Library tab.</p>
+    <dl class="kv-list">${rows.map(r => `<dt>${esc(r.Title)}</dt><dd>${esc(r.Text)}</dd>`).join('')}</dl>
+    <div class="field"><label class="field-label" for="s-mission">Mission statement</label>
+      <select class="select" id="s-mission" data-setup="mission">${ms.map(m => `<option value="${esc(m.Key)}"${m.Key === cur ? ' selected' : ''}>${esc(m.Title)} · ${words(m.Text)} words</option>`).join('')}</select></div>
+    <p class="example" style="border-style:solid">${esc(libText(cur))}</p>`;
 }
-
-function buildCardBody(card, status, data) {
-  if (status === 'no-key') {
-    return `<p class="note">No API key is saved for ${card.subtitle}. Add one under <strong>API keys</strong>.
-      <a href="${esc(card.keyUrl)}" target="_blank" rel="noopener noreferrer">Get a key ↗</a></p>`;
-  }
-  if (status === 'idle')    return `<p class="note">${idleReason(card.id)}</p>`;
-  if (status === 'loading') return `<p class="note">Querying ${card.subtitle}…</p>`;
-  if (status === 'error') {
-    return `<p class="note warn">Error: ${esc((data && data.error) || 'Unknown error')}</p>
-      <p class="note" style="padding-top:0">Check the API key or connection. Lookups go through the Apps Script proxy.</p>`;
-  }
-  switch (card.id) {
-    case 'hibp':      return buildHibpBody(data);
-    case 'shodan':    return buildShodanBody(data);
-    case 'hunter':    return buildHunterBody(data);
-    case 'numverify': return buildNumverifyBody(data);
-    case 'google':    return buildGoogleBody(data);
-  }
-  return '<p class="note">No data.</p>';
-}
-
-function buildHibpBody(d) {
-  if (!Array.isArray(d) || !d.length) return row('Status', 'No breaches found', 'ok');
-  let h = row('Breaches', `${plural(d.length, 'breach', 'breaches')} found`, 'alert');
-  for (const b of d.slice(0, 10)) {
-    const classes = (b.DataClasses || []).map(c => `<span class="tag alert">${esc(c)}</span>`).join('');
-    h += `<div class="breach">
-      <div class="breach-name">${esc(b.Name || b.Title || 'Unknown')}</div>
-      <div class="breach-meta">Date ${esc(b.BreachDate || 'unknown')} · ${b.PwnCount ? Number(b.PwnCount).toLocaleString('en-CA') + ' records' : 'record count unknown'}</div>
-      ${classes ? `<div class="tags">${classes}</div>` : ''}
-    </div>`;
-  }
-  if (d.length > 10) h += `<p class="note">+${d.length - 10} more breaches</p>`;
-  return h;
-}
-
-function buildShodanBody(d) {
-  if (!d) return '<p class="note">No data returned.</p>';
-  const rows = [
-    ['IP', d.ip_str || d.ip], ['Organization', d.org], ['ISP', d.isp],
-    ['Country', d.country_name], ['City', d.city],
-    ['Hostnames', (d.hostnames || []).join(', ')], ['OS', d.os],
-    ['Open ports', (d.ports || []).join(', ')],
-  ];
-  let h = rows.filter(([, v]) => v).map(([k, v]) => row(k, String(v))).join('');
-  const vulns = Object.keys(d.vulns || {});
-  if (vulns.length) {
-    h += row('CVEs', plural(vulns.length, 'vulnerability', 'vulnerabilities'), 'alert');
-    h += `<div class="tags">${vulns.slice(0, 8).map(v => `<span class="tag alert">${esc(v)}</span>`).join('')}</div>`;
-  }
-  if ((d.tags || []).length) h += `<div class="tags">${d.tags.map(t => `<span class="tag accent">${esc(t)}</span>`).join('')}</div>`;
-  return h || '<p class="note">No data returned.</p>';
-}
-
-function buildHunterBody(d) {
-  if (!d) return '<p class="note">No data returned.</p>';
-  let h = '';
-  if (d.result) {
-    h += row('Deliverable', d.result, d.result === 'deliverable' ? 'ok' : 'alert');
-    if (d.score !== undefined) h += row('Confidence', d.score + '%');
-    if ((d.sources || []).length) h += row('Found on', d.sources.slice(0, 3).map(s => s.domain || s.uri || '').join(', '), 'dim');
-  }
-  if (d.emails) {
-    h += row('Emails found', String(d.emails.length));
-    for (const e of d.emails.slice(0, 5)) h += row(e.type || 'email', e.value || '');
-    if (d.organization) h += row('Organization', d.organization);
-  }
-  return h || '<p class="note">No matching data found.</p>';
-}
-
-function buildNumverifyBody(d) {
-  if (!d) return '<p class="note">No data returned.</p>';
-  const rows = [
-    ['Valid', d.valid ? 'Yes' : 'No', d.valid ? 'ok' : 'alert'],
-    ['Number', d.international_format], ['Country', d.country_name],
-    ['Country code', d.country_code], ['Location', d.location],
-    ['Carrier', d.carrier], ['Line type', d.line_type],
-  ];
-  return rows.filter(([, v]) => v || v === 0).map(([k, v, c]) => row(k, String(v), c)).join('')
-    || '<p class="note">No data returned.</p>';
-}
-
-function buildGoogleBody(d) {
-  if (!d || !(d.items || []).length) return '<p class="note">No web presence found.</p>';
-  let h = row('Results', `${(d.searchInformation && d.searchInformation.formattedTotalResults) || d.items.length} found`);
-  for (const it of d.items.slice(0, 8)) {
-    const url = safeUrl(it.link);
-    h += `<div class="web-result">
-      ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(it.title || url)}</a>` : `<span>${esc(it.title || '')}</span>`}
-      <div class="web-url">${esc(it.displayLink || it.link || '')}</div>
-      <div class="web-snippet">${esc(it.snippet || '')}</div>
-    </div>`;
-  }
-  return h;
-}
-
-// ── OSINT → Report bridge ────────────────────────────────────────
-function summarizeCard(id, r) {
-  const d = r.data;
-  if (r.status === 'error') return `query failed (${r.error})`;
-  switch (id) {
-    case 'hibp':
-      if (!Array.isArray(d) || !d.length) return 'no breaches found';
-      return `${plural(d.length, 'breach', 'breaches')} — ` +
-        d.slice(0, 10).map(b => `${b.Name || b.Title || 'Unknown'}${b.BreachDate ? ` (${b.BreachDate})` : ''}`).join('; ') +
-        (d.length > 10 ? `; +${d.length - 10} more` : '');
-    case 'shodan': {
-      if (!d) return 'no data returned';
-      const parts = [];
-      if (d.ip_str || d.ip) parts.push(d.ip_str || d.ip);
-      if (d.org) parts.push(d.org);
-      if (d.country_name) parts.push(d.country_name);
-      if ((d.ports || []).length) parts.push('open ports ' + d.ports.join(', '));
-      const v = Object.keys(d.vulns || {});
-      if (v.length) parts.push(`${plural(v.length, 'CVE')} (${v.slice(0, 5).join(', ')}${v.length > 5 ? '…' : ''})`);
-      return parts.join(' · ') || 'no data returned';
-    }
-    case 'hunter': {
-      if (!d) return 'no data returned';
-      const parts = [];
-      if (d.result) parts.push(`${d.result}${d.score !== undefined ? ` (${d.score}% confidence)` : ''}`);
-      if (d.emails) parts.push(`${plural(d.emails.length, 'email')} found${d.organization ? ` for ${d.organization}` : ''}`);
-      return parts.join(' · ') || 'no matching data';
-    }
-    case 'numverify':
-      if (!d) return 'no data returned';
-      return [d.valid ? 'valid' : 'not valid', d.international_format, d.country_name, d.carrier, d.line_type]
-        .filter(Boolean).join(' · ');
-    case 'google':
-      if (!d || !(d.items || []).length) return 'no web presence found';
-      return `${(d.searchInformation && d.searchInformation.formattedTotalResults) || d.items.length} results; top: ` +
-        d.items.slice(0, 3).map(i => `${i.title} <${i.link}>`).join('; ');
-  }
-  return '';
-}
-
-function buildOsintText(run) {
-  const when = run.timestamp.toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' });
-  return run.targets.map(t => {
-    const lines = [`OSINT lookup — ${t.label} (${when}, ${run.operator})`];
-    for (const card of OSINT_CARDS) {
-      const r = t.cards[card.id];
-      if (!r || r.status === 'idle' || r.status === 'no-key') continue;
-      lines.push(`- ${card.title} (${card.subtitle}): ${summarizeCard(card.id, r)}`);
-    }
-    if (lines.length === 1) lines.push('- No sources returned results (check API keys).');
-    return lines.join('\n');
-  }).join('\n\n');
-}
-
-$('osint-to-report').addEventListener('click', () => {
-  if (!g_lastOsintRun) return;
-  const ta = $('rf-sources');
-  const text = buildOsintText(g_lastOsintRun);
-  ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' : '') + text;
-  scheduleSave();
-  selectMode('report');
-  selectSub('report');
-  autosize(ta);
-  ta.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-  ta.focus({ preventScroll: true });
-  showToast('Findings added to Sources');
-});
-
-// ═══════════════════════════════════════════════════════════════
-//  REPORT BUILDER — draft autosave (per operator, this browser)
-// ═══════════════════════════════════════════════════════════════
-let g_table = { headers: [], rows: [] };
-let saveTimer = null;
-
-function draftKey() { return 'otap_report_' + (g.accessKey || 'anon').replace(/[^a-zA-Z0-9]/g, '_'); }
-
-function readForm() {
-  const sections = {};
-  SECTION_IDS.forEach(id => { sections[id] = $('rf-' + id).value; });
-  return {
-    title: $('rf-title').value.trim(),
-    date: $('rf-date').value,
-    author: $('rf-author').value.trim(),
-    reference: $('rf-ref').value.trim(),
-    sections,
-    includeTable: $('rf-include-table').checked,
-  };
-}
-
-function saveDraftNow() {
-  clearTimeout(saveTimer); saveTimer = null;
-  if (!g.accessKey) return;
-  const d = Object.assign(readForm(), {
-    table: { headers: g_table.headers, rows: g_table.rows.slice(0, 500) },
-    savedAt: Date.now(),
-  });
-  try {
-    storageSet(draftKey(), JSON.stringify(d));
-    $('draft-status').textContent = 'Draft saved ' +
-      new Date(d.savedAt).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit' });
-  } catch (e) {
-    $('draft-status').textContent = 'Draft could not be saved in this browser';
-  }
-}
-function scheduleSave() {
-  $('draft-status').textContent = 'Saving draft…';
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveDraftNow, 600);
-  updateWordCounts();
-}
-
-function loadDraft() {
-  let d = null;
-  try { d = JSON.parse(storageGet(draftKey()) || 'null'); } catch (e) {}
-  $('rf-title').value = (d && d.title) || '';
-  $('rf-date').value = (d && d.date) || isoToday();
-  $('rf-author').value = (d && d.author) || g.userName;
-  $('rf-ref').value = (d && d.reference) || '';
-  SECTION_IDS.forEach(id => { $('rf-' + id).value = (d && d.sections && d.sections[id]) || ''; });
-  $('rf-include-table').checked = d ? d.includeTable !== false : true;
-  g_table = {
-    headers: (d && d.table && d.table.headers) || [],
-    rows: (d && d.table && d.table.rows) || [],
-  };
-  $('draft-status').textContent = d && d.savedAt
-    ? 'Draft restored · last saved ' + new Date(d.savedAt).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short' })
-    : 'New draft';
-  updateWordCounts();
-  updateAnnex();
-}
-
-function clearReportForm() {
-  $('rf-title').value = ''; $('rf-ref').value = '';
-  $('rf-date').value = isoToday(); $('rf-author').value = g.userName === 'Operator' ? '' : g.userName;
-  SECTION_IDS.forEach(id => { $('rf-' + id).value = ''; });
-  updateWordCounts(); autosizeAll();
-}
-
-function updateWordCounts() {
-  let total = 0;
-  SECTION_IDS.forEach(id => {
-    const n = words($('rf-' + id).value);
-    total += n;
-    $('wc-' + id).textContent = n ? plural(n, 'word') : '';
-  });
-  $('wc-total').textContent = plural(total, 'word') + ' in report';
-}
-
-function autosize(ta) {
-  if (!ta.offsetParent) return;   // hidden — sized when shown
-  ta.style.height = 'auto';
-  ta.style.height = Math.max(ta.scrollHeight + 2, 140) + 'px';
-}
-function autosizeAll() { document.querySelectorAll('textarea.prose').forEach(autosize); }
-
-$('report-form').addEventListener('input', e => {
-  if (e.target.matches('textarea.prose')) autosize(e.target);
-  scheduleSave();
-});
-$('report-form').addEventListener('change', scheduleSave);
-$('report-form').addEventListener('submit', e => e.preventDefault());
-window.addEventListener('pagehide', () => { if (saveTimer) saveDraftNow(); });
-
-$('report-clear').addEventListener('click', () => {
-  if (!confirm('Clear the title and all four sections? The imported table is kept.')) return;
-  clearReportForm();
-  saveDraftNow();
-  setResult('report-result', '');
-  showToast('Report cleared');
-});
-
-function updateAnnex() {
-  const has = g_table.headers.length > 0;
-  $('rf-include-table').disabled = !has;
-  $('annex-note').textContent = has
-    ? `${plural(g_table.rows.length, 'row')} × ${plural(g_table.headers.length, 'column')} from the Import tab.`
-    : 'Nothing imported yet. Use the Import tab to bring in a table from CSV, Excel or Google Sheets.';
-}
-
-// ── Report assembly ──────────────────────────────────────────────
-function getReport() {
-  const f = readForm();
-  return {
-    title: f.title || 'Untitled brief',
-    date: f.date,
-    dateLabel: longDate(f.date),
-    author: f.author,
-    reference: f.reference,
-    sections: SECTION_IDS.map((id, i) => ({ id, number: i + 1, heading: SECTION_TITLES[id], body: f.sections[id].trim() })),
-    table: (f.includeTable && g_table.headers.length)
-      ? { headers: g_table.headers, rows: g_table.rows.slice(0, 1000) } : null,
-    generatedBy: 'OTAP Dashboard',
-    generatedAt: new Date().toISOString(),
-  };
-}
-function reportIsEmpty(r) { return !r.sections.some(s => s.body) && !r.table; }
-
-// Plain text → HTML. Blank lines split paragraphs; "- ", "* " or "• " lines become bullets.
-function proseToHTML(text, pStyle) {
-  if (!text) return `<p style="${pStyle}"><i>Not provided.</i></p>`;
-  return text.split(/\n\s*\n/).map(block => {
-    let html = '', para = [], list = [];
-    const flushP = () => { if (para.length) { html += `<p style="${pStyle}">${para.map(esc).join('<br>')}</p>`; para = []; } };
-    const flushL = () => { if (list.length) { html += `<ul>${list.map(l => `<li style="${pStyle}">${esc(l)}</li>`).join('')}</ul>`; list = []; } };
-    for (const line of block.split('\n')) {
-      const m = line.match(/^\s*[-*•]\s+(.*)$/);
-      if (m) { flushP(); list.push(m[1]); }
-      else if (line.trim()) { flushL(); para.push(line.trim()); }
-    }
-    flushP(); flushL();
-    return html;
+function coreHTML(d) {
+  const areas = libGroup('Core areas');
+  if (!areas.length) return '<p class="callout">The Library hasn\'t loaded yet.</p>';
+  return areas.map(a => {
+    const on = Object.prototype.hasOwnProperty.call(d.core, a.Key);
+    const id = 'core-' + a.Key;
+    return `<div class="core-item"><label class="check"><input type="checkbox" data-core-toggle="${esc(a.Key)}"${on ? ' checked' : ''}><span>${esc(a.Title)}</span></label>
+      ${on ? `<label class="sr-only" for="${id}">${esc(a.Title)} text</label><textarea class="prose sm" id="${id}" data-core="${esc(a.Key)}">${esc(d.core[a.Key])}</textarea>` : ''}</div>`;
   }).join('');
 }
 
-function buildReportHTML(r) {
-  const serif = "font-family:'PT Serif',Georgia,serif;";
-  const sans = 'font-family:Arial,Helvetica,sans-serif;';
-  const pStyle = serif + 'font-size:11pt;line-height:1.5;color:#111111;';
-  const meta = [
-    r.dateLabel && `<b>Date:</b> ${esc(r.dateLabel)}`,
-    r.author && `<b>Prepared by:</b> ${esc(r.author)}`,
-    r.reference && `<b>Reference:</b> ${esc(r.reference)}`,
-  ].filter(Boolean).join(' &nbsp;·&nbsp; ');
-
-  let h = `<div style="${pStyle}">`;
-  h += `<p style="${sans}font-size:8pt;letter-spacing:1px;color:#555555;">OTAP INITIATIVE · INTELLIGENCE BRIEF</p>`;
-  h += `<h1 style="${serif}font-weight:400;font-size:22pt;color:#111111;">${esc(r.title)}</h1>`;
-  if (meta) h += `<p style="${sans}font-size:9pt;color:#444444;">${meta}</p>`;
-  for (const s of r.sections) {
-    h += `<h2 style="${serif}font-weight:400;font-size:15pt;color:#111111;">${s.number}. ${esc(s.heading)}</h2>`;
-    h += proseToHTML(s.body, pStyle);
-  }
-  if (r.table) {
-    const cell = `${sans}font-size:9pt;border:1px solid #999999;padding:4px 6px;text-align:left;vertical-align:top;`;
-    h += `<h2 style="${serif}font-weight:400;font-size:15pt;color:#111111;">Annex A — Imported data</h2>`;
-    h += `<table style="border-collapse:collapse;"><thead><tr>` +
-      r.table.headers.map(x => `<th style="${cell}background:#eeeeee;font-weight:bold;">${esc(x)}</th>`).join('') +
-      `</tr></thead><tbody>` +
-      r.table.rows.map(row => `<tr>${r.table.headers.map((_, i) => `<td style="${cell}">${esc(row[i] ?? '')}</td>`).join('')}</tr>`).join('') +
-      `</tbody></table>`;
-  }
-  h += `<p style="${sans}font-size:8pt;color:#777777;">Prepared with the OTAP Dashboard.</p></div>`;
-  return h;
+function fieldsHTML(fields, d, ctx) {
+  let out = '', halfBuf = [];
+  const flush = () => { if (halfBuf.length) { out += `<div class="grid2">${halfBuf.join('')}</div>`; halfBuf = []; } };
+  fields.forEach(f => {
+    const html = fieldHTML(f, d, ctx);
+    if (f.half) { halfBuf.push(html); if (halfBuf.length === 2) flush(); } else { flush(); out += html; }
+  });
+  flush();
+  return out;
+}
+function fieldHTML(f, d, ctx) {
+  const path = ctx ? `${ctx.g}.${ctx.i}.${f.k}` : `f.${f.k}`;
+  const id = 'bf-' + path.replace(/\./g, '-');
+  const val = ctx ? (d.g[ctx.g][ctx.i][f.k] ?? '') : (d.f[f.k] ?? '');
+  const attrs = ctx ? `data-g="${ctx.g}" data-i="${ctx.i}" data-k="${f.k}"` : `data-f="${f.k}"`;
+  const range = wordRange(f, d.docType);
+  const wc = f.type === 'textarea' ? `<span class="wc" id="wc-${id}">${wcLabel(val, range)}</span>` : (f.req ? '<span class="field-tag">required</span>' : '');
+  let input;
+  if (f.type === 'textarea') input = `<textarea class="prose${f.small ? ' sm' : ''}" id="${id}" ${attrs}${range ? ` data-min="${range[0]}" data-max="${range[1]}"` : ''}>${esc(val)}</textarea>`;
+  else if (f.type === 'select') input = `<select class="select" id="${id}" ${attrs}><option value="">Choose…</option>${f.options.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  else if (f.type === 'computed') input = `<div class="computed" id="${id}" aria-live="polite">${esc(gapText(d))}</div>`;
+  else input = `<input class="input" id="${id}" ${attrs} type="${f.type === 'date' ? 'date' : 'text'}"${f.type === 'money' ? ' inputmode="decimal"' : ''} value="${esc(val)}">`;
+  const consider = f.consider ? `<details class="consider"><summary>Consider</summary><ul>${f.consider.map(c => `<li>${esc(c)}</li>`).join('')}</ul></details>` : '';
+  const example = f.example ? `<p class="example">${esc(f.example)}</p>` : '';
+  return `<div class="field"><label class="field-label" for="${id}">${esc(f.label)} ${wc}</label>
+    ${f.hint ? `<p class="field-hint">${esc(f.hint)}</p>` : ''}${consider}${example}${input}</div>`;
+}
+function groupHTML(gr, d) {
+  const items = d.g[gr.k] || (d.g[gr.k] = []);
+  const html = items.map((_, i) => `<div class="group-item"><div class="group-head"><span class="meta">${esc(gr.label)} ${i + 1}</span>
+      ${items.length > gr.min ? `<button type="button" class="icon-btn" data-remove="${gr.k}" data-i="${i}" aria-label="Remove ${esc(gr.label)} ${i + 1}">×</button>` : ''}</div>
+      ${fieldsHTML(gr.fields, d, { g: gr.k, i })}</div>`).join('');
+  return html + (items.length < gr.max ? `<button type="button" class="btn btn-sm" data-add="${gr.k}" style="margin-bottom:8px">+ Add ${esc(gr.label.toLowerCase())}</button>` : '');
+}
+function wcLabel(v, range) {
+  const n = words(v);
+  if (!range) return n ? plural(n, 'word') : '';
+  return `${n} / ${range[0] ? range[0] + '–' : 'up to '}${range[1]} words`;
+}
+function wcClass(v, range) { if (!range) return ''; const n = words(v); return n > range[1] ? 'over' : n >= range[0] && n > 0 ? 'ok' : ''; }
+function gapText(d) {
+  const t = num(d.f.total), r = num(d.f.requested), c = num(d.f.confirmed) || 0, p = num(d.f.pending) || 0;
+  if (t === null || r === null) return 'Enter the total cost and the amount requested';
+  return money(t - r - c - p, d.f.currency);
 }
 
-function buildReportText(r) {
-  const out = ['OTAP INITIATIVE · INTELLIGENCE BRIEF', '', r.title.toUpperCase()];
-  const meta = [r.dateLabel && `Date: ${r.dateLabel}`, r.author && `Prepared by: ${r.author}`, r.reference && `Reference: ${r.reference}`].filter(Boolean);
-  if (meta.length) out.push(meta.join(' · '));
-  for (const s of r.sections) out.push('', `${s.number}. ${s.heading.toUpperCase()}`, s.body || 'Not provided.');
-  if (r.table) {
-    out.push('', 'ANNEX A — IMPORTED DATA', r.table.headers.join('\t'));
-    r.table.rows.forEach(row => out.push(r.table.headers.map((_, i) => row[i] ?? '').join('\t')));
+// ── Input binding ────────────────────────────────────────────────
+function onBuilderInput(e) {
+  const t = e.target, d = curDraft();
+  if (!d) return;
+  let rerender = false;
+  if (t.dataset.setup !== undefined) {
+    const k = t.dataset.setup;
+    d[k] = t.value;
+    if (k === 'docType') rerender = true;
+    if (k === 'oppId' && e.type === 'change') {
+      const o = findOpp(t.value);
+      if (o) { d.funder = o.Funder; d.program = o.Opportunity; d.family = o['Funder family'] || d.family; d.deadline = parseISODate(o.Deadline) ? o.Deadline : ''; }
+      rerender = true;
+    }
+    if (k === 'mission') rerender = true;
+  } else if (t.dataset.f !== undefined) {
+    d.f[t.dataset.f] = t.value;
+    const gap = $('bf-f-gap'); if (gap) gap.textContent = gapText(d);
+    if (t.dataset.f === 'title') { $('b-title').textContent = draftName(d); const opt = $('b-draft').selectedOptions[0]; if (opt) opt.textContent = draftName(d); }
+  } else if (t.dataset.g !== undefined) {
+    d.g[t.dataset.g][+t.dataset.i][t.dataset.k] = t.value;
+  } else if (t.dataset.core !== undefined) {
+    d.core[t.dataset.core] = t.value;
+  } else if (t.dataset.coreToggle !== undefined && e.type === 'change') {
+    const k = t.dataset.coreToggle;
+    if (t.checked) d.core[k] = libText(k); else delete d.core[k];
+    rerender = true;
+  } else if (t.dataset.check !== undefined && e.type === 'change') {
+    d.check[t.dataset.check] = t.checked; touchDraft();
+    $('chk-count').textContent = `Before you submit · ${CHECKLIST.filter((_, i) => d.check[i]).length} of ${CHECKLIST.length}`;
+    return;
+  } else return;
+
+  if (t.tagName === 'TEXTAREA') {
+    autosize(t);
+    const wc = $('wc-' + t.id);
+    if (wc) { const range = t.dataset.max ? [+t.dataset.min, +t.dataset.max] : null; wc.textContent = wcLabel(t.value, range); wc.className = 'wc ' + wcClass(t.value, range); }
   }
+  touchDraft();
+  if (rerender) {
+    const sc = $('builder-main').scrollTop;
+    renderBuilder();
+    $('builder-main').scrollTop = sc;
+    const again = t.id && $(t.id); if (again) again.focus();
+  } else { scheduleChecks(); updateWordTotals(); }
+}
+['input', 'change'].forEach(ev => {
+  $('builder-form').addEventListener(ev, onBuilderInput);
+  $('builder-side').addEventListener(ev, onBuilderInput);
+});
+$('builder-form').addEventListener('click', e => {
+  const d = curDraft(); if (!d) return;
+  const add = e.target.closest('[data-add]'), rm = e.target.closest('[data-remove]');
+  if (!add && !rm) return;
+  if (add) d.g[add.dataset.add].push({});
+  if (rm) d.g[rm.dataset.remove].splice(+rm.dataset.i, 1);
+  touchDraft();
+  const sc = $('builder-main').scrollTop;
+  renderBuilder(); $('builder-main').scrollTop = sc;
+});
+
+function autosize(ta) {
+  if (!ta.offsetParent) return;
+  ta.style.height = 'auto';
+  ta.style.height = Math.max(ta.scrollHeight + 2, ta.classList.contains('sm') ? 84 : 140) + 'px';
+}
+function autosizeAll() {
+  document.querySelectorAll('#builder-form textarea').forEach(ta => {
+    autosize(ta);
+    const wc = $('wc-' + ta.id);
+    if (wc) wc.className = 'wc ' + wcClass(ta.value, ta.dataset.max ? [+ta.dataset.min, +ta.dataset.max] : null);
+  });
+}
+
+// ── Collect text and checks ──────────────────────────────────────
+function proposalTexts(d) {
+  const out = [];
+  const visible = SECTIONS.filter(s => inType(s, d.docType));
+  visible.forEach(s => {
+    if (s.kind === 'org') out.push({ sec: s, id: 's-mission', text: libText(d.mission || defaultMission(d)), label: 'Mission statement' });
+    if (s.kind === 'core') Object.keys(d.core).forEach(k => out.push({ sec: s, id: 'core-' + k, text: d.core[k], label: 'Core area text' }));
+    (s.fields || []).filter(f => inType(f, d.docType) && (f.type === 'textarea' || f.type === 'text')).forEach(f =>
+      out.push({ sec: s, id: 'bf-f-' + f.k, text: d.f[f.k] || '', label: f.label, field: f }));
+    (s.groups || []).filter(gr => inType(gr, d.docType)).forEach(gr => (d.g[gr.k] || []).forEach((it, i) =>
+      gr.fields.filter(f => f.type === 'textarea' || f.type === 'text').forEach(f =>
+        out.push({ sec: s, id: `bf-${gr.k}-${i}-${f.k}`, text: it[f.k] || '', label: `${gr.label} ${i + 1}: ${f.label}` }))));
+  });
+  return out;
+}
+function countWords(d) { return proposalTexts(d).reduce((n, x) => n + words(x.text), 0); }
+function updateWordTotals() {
+  const d = curDraft(); if (!d) return;
+  const n = countWords(d), lim = DOC_TYPES[d.docType].limit;
+  $('b-words').textContent = lim ? `${n.toLocaleString('en-CA')} / ~${lim.toLocaleString('en-CA')} words` : `${n.toLocaleString('en-CA')} words`;
+  $('b-words').style.color = lim && n > lim ? 'var(--gold)' : '';
+}
+
+function runChecks(d) {
+  const items = [];
+  const push = (level, text, target) => items.push({ level, text, target });
+  if (!d.funder) push('warn', 'Name the funder in the setup box.', 's-funder');
+  if (!d.family) push('info', 'Choose the funder family to see framing advice.', 's-family');
+  const dd = parseISODate(d.deadline);
+  if (dd) { const n = daysUntil(dd); if (n < 0) push('error', 'The deadline has passed.', 's-deadline'); else if (n <= 14) push('warn', `Deadline in ${plural(n, 'day')} — leave buffer time.`, 's-deadline'); }
+  const o = d.oppId && findOpp(d.oppId);
+  if (o && o['OTAP can lead'] && o['OTAP can lead'] !== 'Yes') push('info', `Lead applicant: ${o['Lead applicant'] || 'a partner'}. Confirm the prime before submitting.`, 's-opp');
+
+  SECTIONS.filter(s => inType(s, d.docType)).forEach(s => (s.fields || []).filter(f => inType(f, d.docType)).forEach(f => {
+    const v = d.f[f.k];
+    if (f.req && !String(v || '').trim()) push('error', `${s.title}: “${f.label}” is empty.`, 'bf-f-' + f.k);
+    const r = wordRange(f, d.docType);
+    if (r && v) { const n = words(v); if (n > r[1]) push('warn', `${s.title}: ${n} words — over the ${r[1]}-word guide.`, 'bf-f-' + f.k); else if (r[0] && n < r[0]) push('info', `${s.title}: ${n} words — under the ${r[0]}-word guide.`, 'bf-f-' + f.k); }
+  }));
+  if (inType({ types: CF }, d.docType) && !Object.keys(d.core).length) push('info', 'Relevant OTAP expertise: tick at least one core area.', 'sec-B');
+
+  const lim = DOC_TYPES[d.docType].limit, total = countWords(d);
+  if (lim && total > lim) push('warn', `About ${total.toLocaleString('en-CA')} words — a ${DOC_TYPES[d.docType].label.toLowerCase()} should stay near ${lim.toLocaleString('en-CA')}.`, null);
+
+  proposalTexts(d).forEach(x => {
+    if (!x.text) return;
+    if (PLACEHOLDER_RE.test(x.text)) push('error', `${x.sec.title}: placeholder text left in “${x.label}”.`, x.id);
+    VOICE_RULES.forEach(r => { const m = x.text.match(r.re); if (m) push('warn', `${x.sec.title}: “${m[0]}” — ${r.msg}.`, x.id); });
+    const pct = [...x.text.matchAll(/(\d[\d,]*(?:\.\d+)?)\s?%/g)].map(m => num(m[1])).find(v => v >= 1000);
+    if (pct) push('warn', `${x.sec.title}: ${pct.toLocaleString('en-CA')}% — a figure this large needs a source or should be cut.`, x.id);
+    const times = x.text.match(/\b\d[\d,]*\s?(?:to|–|-)\s?\d[\d,]*\s?times\b/i);
+    if (times) push('warn', `${x.sec.title}: “${times[0]}” — make sure this is sourced.`, x.id);
+  });
+
+  const t = num(d.f.total), r = num(d.f.requested);
+  if (t !== null && r !== null && r > t) push('error', 'Budget: the amount requested is larger than the total project cost.', 'bf-f-requested');
+  if (d.docType === 'full' && t !== null && r !== null) {
+    const gap = t - r - (num(d.f.confirmed) || 0) - (num(d.f.pending) || 0);
+    if (gap < 0) push('warn', 'Budget: funding sources add up to more than the total cost.', 'bf-f-total');
+    const lines = (d.g.budget || []).map(b => num(b.amount)).filter(v => v !== null);
+    if (lines.length) { const sum = lines.reduce((a, b) => a + b, 0); if (Math.abs(sum - t) > 0.5) push('warn', `Budget: lines add up to ${money(sum, d.f.currency)}, but the total cost is ${money(t, d.f.currency)}.`, 'sec-L'); }
+  }
+  const order = { error: 0, warn: 1, info: 2 };
+  return items.sort((a, b) => order[a.level] - order[b.level]);
+}
+function scheduleChecks() { clearTimeout(checksTimer); checksTimer = setTimeout(renderSide, 400); }
+
+function renderSide() {
+  const d = curDraft(); if (!d) return;
+  const lang = FUNDER_LANGUAGE[d.family];
+  const checks = runChecks(d);
+  const icon = { error: '×', warn: '!', info: 'i' };
+  const ticked = CHECKLIST.filter((_, i) => d.check[i]).length;
+  $('builder-side').innerHTML = `
+    <div class="side-block">
+      <p class="meta side-title">Framing for this funder</p>
+      <p class="side-text">${lang ? 'Frame OTAP’s work as: ' + esc(lang) : 'Choose the funder family in the setup box to see how to frame OTAP’s work.'}</p>
+      <p class="side-text" style="margin-top:8px;color:var(--secondary)">Grant applications may use the funder’s own vocabulary. The rest of the Voice Guide still applies: neutral, precise, grounded.</p>
+    </div>
+    <div class="side-block">
+      <p class="meta side-title">Checks · ${checks.filter(c => c.level === 'error').length} to fix · ${checks.filter(c => c.level === 'warn').length} to review</p>
+      ${checks.length ? `<ul class="checks">${checks.map(c => `<li class="${c.level}"><button type="button" data-goto="${esc(c.target || '')}"><span class="ic" aria-hidden="true">${icon[c.level]}</span><span><span class="sr-only">${c.level === 'error' ? 'Fix: ' : c.level === 'warn' ? 'Review: ' : 'Note: '}</span>${esc(c.text)}</span></button></li>`).join('')}</ul>`
+        : '<p class="checks-ok">No problems found.</p>'}
+    </div>
+    <div class="side-block">
+      <p class="meta side-title" id="chk-count">Before you submit · ${ticked} of ${CHECKLIST.length}</p>
+      <div class="checklist">${CHECKLIST.map((c, i) => `<label class="check"><input type="checkbox" data-check="${i}"${d.check[i] ? ' checked' : ''}><span>${esc(c)}</span></label>`).join('')}</div>
+    </div>`;
+}
+$('builder-side').addEventListener('click', e => {
+  const b = e.target.closest('[data-goto]'); if (!b || !b.dataset.goto) return;
+  const el = $(b.dataset.goto); if (!el) return;
+  el.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+  if (el.focus) el.focus({ preventScroll: true });
+});
+
+// ── Export: shared block model → Google Doc or clipboard ─────────
+function buildProposal(d) {
+  const cur = d.f.currency || 'CAD';
+  const T = s => inType(s, d.docType);
+  const sections = [];
+  const add = (id, blocks) => { const s = SECTIONS.find(x => x.id === id); if (T(s)) sections.push({ heading: s.title, blocks }); };
+  const lib = k => libText(k);
+
+  add('A', [{ type: 'kv', rows: orgKeys(d).map(k => { const e = g.data && g.data.library.find(x => x.Key === k); return e ? [e.Title, e.Text] : null; }).filter(Boolean) },
+            { type: 'text', label: 'Mission', text: lib(d.mission || defaultMission(d)) }]);
+  add('B', Object.keys(d.core).length
+    ? libGroup('Core areas').filter(a => d.core[a.Key] !== undefined).flatMap(a => [{ type: 'subheading', text: a.Title }, { type: 'text', text: d.core[a.Key] }])
+    : [{ type: 'text', text: '' }]);
+  const dur = [d.f.start, d.f.end].filter(Boolean).map(s => { const x = parseISODate(s); return x ? fmtDate(x, true) : s; }).join(' – ');
+  add('C', [{ type: 'kv', rows: [['Project title', d.f.title], ...(d.docType !== 'loi' ? [['Funding area', d.f.area], ['Location(s)', d.f.location], ['Duration', dur]] : []),
+      ...(d.docType === 'full' ? [['Project lead', d.f.lead]] : []), ...(d.docType !== 'loi' ? [['Total project cost', d.f.total ? money(d.f.total, cur) : '']] : []),
+      ['Amount requested', d.f.requested ? money(d.f.requested, cur) : '']] },
+    { type: 'text', label: 'Summary', text: d.f.summary }, ...(d.docType !== 'loi' ? [{ type: 'text', label: 'Description', text: d.f.description }] : [])]);
+  add('D', [{ type: 'text', text: d.f.need }]);
+  add('E', [{ type: 'text', label: 'Overall goal', text: d.f.goal },
+    ...(d.g.objectives || []).flatMap((ob, i) => [{ type: 'subheading', text: `Objective ${i + 1}` }, { type: 'text', text: ob.objective },
+      { type: 'list', label: 'Activities', items: String(ob.activities || '').split('\n').map(s => s.replace(/^\s*[-*•]\s*/, '').trim()).filter(Boolean) },
+      { type: 'kv', rows: [['Expected output', ob.output], ['Expected outcome', ob.outcome]] }])]);
+  add('F', [{ type: 'text', text: d.f.alignment }]);
+  add('G', [{ type: 'kv', rows: [['Primary', d.f.primary], ['Secondary', d.f.secondary], ['Estimated reach — direct', d.f.reachDirect], ['Estimated reach — indirect', d.f.reachIndirect]] },
+    { type: 'text', label: 'Why this group', text: d.f.why }, { type: 'text', label: 'How they will be engaged', text: d.f.engage }]);
+  add('H', [{ type: 'table', headers: ['Intended outcome', 'Indicator', 'Baseline', 'Target', 'Measurement method', 'Frequency', 'Person responsible'],
+    rows: (d.g.mel || []).map(m => [m.outcome, m.indicator, m.baseline, m.target, m.method, m.frequency, m.owner]) },
+    { type: 'text', label: 'How findings will be used', text: d.f.melUse }]);
+  add('I', [{ type: 'text', text: d.f.capacity }]);
+  add('J', (d.g.partners || []).length ? [{ type: 'table', headers: ['Organisation', 'Role', 'Relationship', 'Contribution', 'Type', 'Letter of support'],
+    rows: d.g.partners.map(p => [p.org, p.role, p.relationship, p.contribution, p.kind, p.letter]) }] : [{ type: 'text', text: 'No partners listed.' }]);
+  add('K', [{ type: 'text', text: d.f.sustain }]);
+  const fin = [['Amount requested', d.f.requested ? money(d.f.requested, cur) : '']];
+  if (d.docType !== 'loi') fin.unshift(['Total project cost', d.f.total ? money(d.f.total, cur) : '']);
+  if (d.docType === 'full') fin.push(['Confirmed funding', d.f.confirmed ? money(d.f.confirmed, cur) : ''], ['Pending funding', d.f.pending ? money(d.f.pending, cur) : ''],
+    ['Remaining funding gap', num(d.f.total) !== null && num(d.f.requested) !== null ? gapText(d) : ''], ['Other funding sources', d.f.other]);
+  add('L', [{ type: 'kv', rows: fin },
+    ...(d.docType === 'full' ? [{ type: 'text', label: 'Addressing the gap', text: d.f.gapPlan }] : []),
+    ...(d.docType === 'full' && (d.g.budget || []).length ? [{ type: 'table', headers: ['Category', 'Amount', 'Justification'], rows: d.g.budget.map(b => [b.category, b.amount ? money(b.amount, cur) : '', b.justification]) }] : [])]);
+  add('M', [{ type: 'table', headers: ['Risk', 'Likelihood', 'Impact', 'Mitigation'], rows: (d.g.risks || []).map(r => [r.risk, r.likelihood, r.impact, r.mitigation]) }]);
+
+  const dd = parseISODate(d.deadline);
+  return {
+    title: d.f.title || draftName(d), docType: DOC_TYPES[d.docType].label, funder: d.funder, opportunity: d.program,
+    deadlineLabel: dd ? fmtDate(dd, true) : '', preparedBy: d.preparedBy || g.userName, oppId: d.oppId || '', sections,
+  };
+}
+
+function proseHTML(text, p) {
+  if (!String(text || '').trim()) return `<p style="${p}"><i>Not provided.</i></p>`;
+  return String(text).trim().split(/\n\s*\n/).map(block => {
+    let html = '', para = [], list = [];
+    const fp = () => { if (para.length) { html += `<p style="${p}">${para.map(esc).join('<br>')}</p>`; para = []; } };
+    const fl = () => { if (list.length) { html += `<ul>${list.map(l => `<li style="${p}">${esc(l)}</li>`).join('')}</ul>`; list = []; } };
+    block.split('\n').forEach(line => { const m = line.match(/^\s*[-*•]\s+(.*)$/); if (m) { fp(); list.push(m[1]); } else if (line.trim()) { fl(); para.push(line.trim()); } });
+    fp(); fl(); return html;
+  }).join('');
+}
+function proposalHTML(pr) {
+  const serif = "font-family:'PT Serif',Georgia,serif;", sans = 'font-family:Arial,Helvetica,sans-serif;';
+  const p = serif + 'font-size:11pt;line-height:1.5;color:#111111;';
+  const cell = sans + 'font-size:9pt;border:1px solid #999999;padding:4px 6px;text-align:left;vertical-align:top;';
+  const meta = [pr.funder && `<b>Funder:</b> ${esc(pr.funder)}${pr.opportunity ? ' — ' + esc(pr.opportunity) : ''}`, pr.deadlineLabel && `<b>Deadline:</b> ${esc(pr.deadlineLabel)}`, `<b>Prepared by:</b> ${esc(pr.preparedBy)}`].filter(Boolean).join(' &nbsp;·&nbsp; ');
+  let h = `<div style="${p}"><p style="${sans}font-size:8pt;letter-spacing:1px;color:#555555;">OTAP INITIATIVE · ${esc(pr.docType.toUpperCase())}</p>`;
+  h += `<h1 style="${serif}font-weight:400;font-size:22pt;color:#111111;">${esc(pr.title)}</h1><p style="${sans}font-size:9pt;color:#444444;">${meta}</p>`;
+  pr.sections.forEach((s, i) => {
+    h += `<h2 style="${serif}font-weight:400;font-size:15pt;color:#111111;">${i + 1}. ${esc(s.heading)}</h2>`;
+    s.blocks.forEach(b => {
+      if (b.type === 'subheading') h += `<h3 style="${serif}font-size:12pt;color:#111111;">${esc(b.text)}</h3>`;
+      else if (b.type === 'kv') h += b.rows.map(r => `<p style="${p}"><b>${esc(r[0])}:</b> ${esc(r[1] || '—')}</p>`).join('');
+      else if (b.type === 'text') h += (b.label ? `<p style="${p}"><b>${esc(b.label)}</b></p>` : '') + proseHTML(b.text, p);
+      else if (b.type === 'list') h += (b.label ? `<p style="${p}"><b>${esc(b.label)}</b></p>` : '') + (b.items.length ? `<ul>${b.items.map(it => `<li style="${p}">${esc(it)}</li>`).join('')}</ul>` : `<p style="${p}"><i>Not provided.</i></p>`);
+      else if (b.type === 'table') h += `<table style="border-collapse:collapse;"><thead><tr>${b.headers.map(x => `<th style="${cell}background:#eeeeee;font-weight:bold;">${esc(x)}</th>`).join('')}</tr></thead><tbody>${(b.rows.length ? b.rows : [b.headers.map(() => '')]).map(r => `<tr>${b.headers.map((_, j) => `<td style="${cell}">${esc(r[j] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    });
+  });
+  return h + `<p style="${sans}font-size:8pt;color:#777777;">Prepared with the OTAP Dashboard.</p></div>`;
+}
+function proposalText(pr) {
+  const out = [`OTAP INITIATIVE · ${pr.docType.toUpperCase()}`, '', pr.title.toUpperCase()];
+  out.push([pr.funder && `Funder: ${pr.funder}${pr.opportunity ? ' — ' + pr.opportunity : ''}`, pr.deadlineLabel && `Deadline: ${pr.deadlineLabel}`, `Prepared by: ${pr.preparedBy}`].filter(Boolean).join(' · '));
+  pr.sections.forEach((s, i) => {
+    out.push('', `${i + 1}. ${s.heading.toUpperCase()}`);
+    s.blocks.forEach(b => {
+      if (b.type === 'subheading') out.push('', b.text);
+      else if (b.type === 'kv') b.rows.forEach(r => out.push(`${r[0]}: ${r[1] || '—'}`));
+      else if (b.type === 'text') { if (b.label) out.push(b.label); out.push(String(b.text || '').trim() || 'Not provided.'); }
+      else if (b.type === 'list') { if (b.label) out.push(b.label); b.items.forEach(it => out.push('- ' + it)); }
+      else if (b.type === 'table') { out.push(b.headers.join('\t')); b.rows.forEach(r => out.push(b.headers.map((_, j) => r[j] ?? '').join('\t'))); }
+    });
+  });
   return out.join('\n');
 }
 
-// ── Copy for Google Docs (works with no server changes) ──────────
-function copyHtmlFallback(html) {
-  const el = document.createElement('div');
-  el.contentEditable = 'true';
-  el.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
-  el.innerHTML = html;
-  document.body.appendChild(el);
-  const range = document.createRange();
-  range.selectNodeContents(el);
-  const sel = window.getSelection();
-  sel.removeAllRanges(); sel.addRange(range);
-  let ok = false;
-  try { ok = document.execCommand('copy'); } catch (e) {}
-  sel.removeAllRanges();
-  el.remove();
-  return ok;
-}
-
-$('report-copy').addEventListener('click', async () => {
-  const r = getReport();
-  if (reportIsEmpty(r)) { showToast('Add some content to the report first', 'error'); return; }
-  const html = buildReportHTML(r);
-  const text = buildReportText(r);
-  let ok = false;
-  try {
-    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
-      await navigator.clipboard.write([new ClipboardItem({
-        'text/html': new Blob([html], { type: 'text/html' }),
-        'text/plain': new Blob([text], { type: 'text/plain' }),
-      })]);
-      ok = true;
-    }
-  } catch (e) {}
-  if (!ok) ok = copyHtmlFallback(html);
-  if (ok) {
-    setResult('report-result', 'Copied with formatting. Open a blank Google Doc and paste. <a href="https://docs.new" target="_blank" rel="noopener noreferrer">New Google Doc ↗</a>');
-    showToast('Report copied');
-  } else {
-    showToast('Copy was blocked by the browser', 'error');
-  }
+$('b-copy').addEventListener('click', async () => {
+  const d = curDraft(); if (!d) return;
+  const pr = buildProposal(d);
+  const ok = await copyRich(proposalHTML(pr), proposalText(pr));
+  if (ok) { setResult('b-result', 'Copied with formatting. Open a blank Google Doc and paste. <a href="https://docs.new" target="_blank" rel="noopener noreferrer">New Google Doc ↗</a>'); showToast('Proposal copied'); }
+  else showToast('Copy was blocked by the browser', 'error');
 });
-
-// ── Create Google Doc (Apps Script `createReport`) ───────────────
-$('report-create').addEventListener('click', async () => {
-  const r = getReport();
-  if (reportIsEmpty(r)) { showToast('Add some content to the report first', 'error'); return; }
-  if (saveTimer) saveDraftNow();
-  const btn = $('report-create');
-  setBusy(btn, true, 'Creating…');
-  setResult('report-result', '');
+$('b-create').addEventListener('click', async () => {
+  const d = curDraft(); if (!d) return;
+  if (saveTimer) saveDraftsNow();
+  const errors = runChecks(d).filter(c => c.level === 'error').length;
+  if (errors && !confirm(`${plural(errors, 'check')} still need fixing. Create the Google Doc anyway (for example, to keep drafting with the team)?`)) return;
+  const btn = $('b-create');
+  setBusy(btn, true, 'Creating…'); setResult('b-result', '');
   try {
-    const data = await apiPost({ action: 'createReport', report: r });
-    if (isUnknownAction(data)) {
-      throw new Error('The Apps Script doesn’t have the createReport action yet. Use “Copy for Google Docs” in the meantime.');
-    }
-    if (data.error) throw new Error(data.error);
-    const url = safeUrl(data.url);
-    if (!url) throw new Error('The server didn’t return a document link.');
-    setResult('report-result', `Google Doc created in OTAP Reports. <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open in Google Docs ↗</a>`);
+    const r = await apiPost({ action: 'createProposal', proposal: buildProposal(d) });
+    if (isUnknownAction(r)) throw new Error(NEEDS_PHASE7 + ' Use “Copy for Google Docs” in the meantime.');
+    if (r.error) throw new Error(r.error);
+    const url = safeUrl(r.url); if (!url) throw new Error('The server didn’t return a document link.');
+    setResult('b-result', `Google Doc created in the OTAP Grants folder${d.oppId ? ' and linked to the pipeline' : ''}. <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open in Google Docs ↗</a>`);
+    const o = d.oppId && findOpp(d.oppId);
+    if (o) { o['Proposal doc'] = url; if (STAGES.indexOf(o.Stage) < STAGES.indexOf('Proposal Development')) o.Stage = 'Proposal Development'; renderOpps(); }
     showToast('Google Doc created');
   } catch (err) {
-    setResult('report-result', `<span class="warn-text">${esc(networkMessage(err))}</span>`);
+    setResult('b-result', `<span class="warn-text">${esc(networkMessage(err))}</span>`);
     showToast('Could not create the Google Doc', 'error');
-  } finally {
-    setBusy(btn, false);
-  }
+  } finally { setBusy(btn, false); }
 });
 
 // ═══════════════════════════════════════════════════════════════
-//  IMPORT — CSV / TSV / pasted cells
+//  03 LIBRARY
 // ═══════════════════════════════════════════════════════════════
-function detectDelimiter(text) {
-  const nl = text.indexOf('\n');
-  const first = text.slice(0, nl > -1 ? nl : text.length);
-  const count = ch => (first.split(ch).length - 1);
-  if (count('\t') > 0) return '\t';
-  return count(';') > count(',') ? ';' : ',';
+let libCopy = [];
+function renderLibrary() {
+  if (!g.data) return;
+  libCopy = [];
+  const cp = text => { libCopy.push(text); return `<button type="button" class="btn btn-xs btn-ghost" data-copy="${libCopy.length - 1}">Copy</button>`; };
+  const org = libGroup('Organisation details');
+  const card = e => `<div class="lib-card"><div class="lib-card-head"><span class="lib-card-title">${esc(e.Title)}</span><span style="display:flex;gap:8px;align-items:center"><span class="meta">${plural(words(e.Text), 'word')}</span>${cp(e.Text)}</span></div><p class="lib-card-text">${esc(e.Text)}</p></div>`;
+  const resGroups = [...new Set(g.data.resources.map(r => r.Group))];
+  const allOrg = org.map(e => `${e.Title}: ${e.Text}`).join('\n');
+  $('library').innerHTML = `
+    <p class="lib-note">Everything here comes from the Library and Resources tabs of the pipeline Sheet. Edit it there, then choose Refresh.</p>
+    ${org.length ? `<section class="lib-section"><h2>Organisation details ${cp(allOrg).replace('>Copy<', '>Copy all<')}</h2>
+      <dl class="lib-kv">${org.map(e => `<dt>${esc(e.Title)}</dt><dd>${esc(e.Text)}</dd><span class="copy-cell">${cp(e.Text)}</span>`).join('')}</dl></section>` : ''}
+    ${libGroup('Mission statements').length ? `<section class="lib-section"><h2>Mission statements</h2>${libGroup('Mission statements').map(card).join('')}</section>` : ''}
+    ${libGroup('Core areas').length ? `<section class="lib-section"><h2>Core areas of work</h2>${libGroup('Core areas').map(card).join('')}</section>` : ''}
+    ${libGroup('Program model').length ? `<section class="lib-section"><h2>Program model filter</h2><p class="lib-note">If a funder's priorities don't connect honestly to at least one of these, it is probably not an OTAP opportunity.</p>
+      <table class="lib-table"><tbody>${libGroup('Program model').map(e => `<tr><td style="width:34%">${esc(e.Title)}</td><td style="color:var(--muted)">${esc(e.Text)}</td></tr>`).join('')}</tbody></table></section>` : ''}
+    <section class="lib-section"><h2>Funder language</h2><p class="lib-note">From the Grant Writing Manual. In grant applications, use the funder's own vocabulary.</p>
+      <table class="lib-table"><thead><tr><th>If the funder is…</th><th>Frame OTAP's work as…</th></tr></thead>
+      <tbody>${Object.entries(FUNDER_LANGUAGE).map(([k, v]) => `<tr><td style="width:34%">${esc(k)}</td><td style="color:var(--muted)">${esc(v)}</td></tr>`).join('')}</tbody></table></section>
+    ${resGroups.map(gr => `<section class="lib-section"><h2>${esc(gr)}</h2><ul class="link-list">${g.data.resources.filter(r => r.Group === gr).sort((a, b) => (+a.Order || 0) - (+b.Order || 0)).map(r => {
+      const u = safeUrl(r.URL); if (!u) return '';
+      return `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer"><span class="link-name">${esc(r.Name)}<span class="arrow" aria-hidden="true">↗</span></span>${r.Description ? `<span class="link-desc">${esc(r.Description)}</span>` : ''}<span class="sr-only">(opens in a new tab)</span></a></li>`;
+    }).join('')}</ul></section>`).join('')}`;
 }
-
-// RFC 4180-style: quoted fields, escaped quotes, newlines inside quotes
-function parseDelimited(text) {
-  text = String(text || '').replace(/^﻿/, '');
-  if (!text.trim()) return null;
-  const delim = detectDelimiter(text);
-  const rows = [];
-  let row = [], cur = '', inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inQ) {
-      if (ch === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else inQ = false; }
-      else cur += ch;
-    } else if (ch === '"') inQ = true;
-    else if (ch === delim) { row.push(cur.trim()); cur = ''; }
-    else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && text[i + 1] === '\n') i++;
-      row.push(cur.trim()); cur = '';
-      if (row.some(c => c !== '')) rows.push(row);
-      row = [];
-    } else cur += ch;
-  }
-  row.push(cur.trim());
-  if (row.some(c => c !== '')) rows.push(row);
-  if (!rows.length) return null;
-  const headers = rows[0];
-  const w = headers.length;
-  const body = rows.slice(1).map(r => r.length < w ? r.concat(Array(w - r.length).fill('')) : r.slice(0, w));
-  return { headers, rows: body, delim };
-}
-
-function importText(text) {
-  const t = parseDelimited(text);
-  if (!t) { showToast('No rows found in that data', 'error'); return; }
-  g_table = { headers: t.headers, rows: t.rows };
-  renderTable(); updateAnnex(); saveDraftNow();
-  setResult('import-result', '');
-  const kind = t.delim === '\t' ? 'tab' : t.delim === ';' ? 'semicolon' : 'comma';
-  showToast(`Imported ${plural(t.rows.length, 'row')} × ${plural(t.headers.length, 'column')} (${kind}-separated)`);
-}
-
-function renderTable() {
-  const has = g_table.headers.length > 0;
-  $('import-drop').hidden = has;
-  $('import-table').hidden = !has;
-  $('import-send').disabled = !has;
-  $('import-clear').disabled = !has;
-  $('import-info').textContent = has
-    ? `${plural(g_table.rows.length, 'row')} · ${plural(g_table.headers.length, 'column')}`
-    : 'No data imported';
-  $('sub-import-count').textContent = has ? `· ${g_table.rows.length}` : '';
-  if (!has) { $('import-table').innerHTML = ''; return; }
-
-  const max = Math.min(g_table.rows.length, 500);
-  let h = '<table class="data"><thead><tr><th scope="col">#</th>' +
-    g_table.headers.map(x => `<th scope="col">${esc(x)}</th>`).join('') + '</tr></thead><tbody>';
-  for (let i = 0; i < max; i++) {
-    h += `<tr><td class="n">${i + 1}</td>` + g_table.rows[i].map(c => `<td title="${esc(c)}">${esc(c)}</td>`).join('') + '</tr>';
-  }
-  if (g_table.rows.length > max) {
-    h += `<tr><td class="n" colspan="${g_table.headers.length + 1}">${g_table.rows.length - max} more rows not shown</td></tr>`;
-  }
-  $('import-table').innerHTML = h + '</tbody></table>';
-}
-
-function readFile(file) {
-  if (!file) return;
-  const r = new FileReader();
-  r.onload = ev => importText(ev.target.result);
-  r.onerror = () => showToast('Could not read that file', 'error');
-  r.readAsText(file);
-}
-
-const drop = $('import-drop');
-drop.addEventListener('click', () => $('import-file').click());
-$('import-file').addEventListener('change', e => { readFile(e.target.files[0]); e.target.value = ''; });
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('dragover'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('dragover'));
-drop.addEventListener('drop', e => {
-  e.preventDefault(); drop.classList.remove('dragover');
-  const f = e.dataTransfer.files && e.dataTransfer.files[0];
-  if (f) readFile(f);
-  else if (e.dataTransfer.getData('text')) importText(e.dataTransfer.getData('text'));
-});
-
-document.addEventListener('paste', e => {
-  if (!$('screen-app').classList.contains('active') || g.mode !== 'report' || g.sub !== 'import') return;
-  if (e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
-  const text = e.clipboardData && e.clipboardData.getData('text');
-  if (text && /[\t,;\n]/.test(text)) { e.preventDefault(); importText(text); }
-});
-
-$('import-clear').addEventListener('click', () => {
-  if (!g_table.headers.length || !confirm('Remove the imported table? It will also be removed from the report annex.')) return;
-  g_table = { headers: [], rows: [] };
-  renderTable(); updateAnnex(); saveDraftNow();
-  setResult('import-result', '');
-  showToast('Imported data cleared');
-});
-
-$('import-send').addEventListener('click', async () => {
-  if (!g_table.headers.length) return;
-  const btn = $('import-send');
-  setBusy(btn, true, 'Sending…');
-  setResult('import-result', '');
-  try {
-    const title = `OTAP Import ${isoToday()}`;
-    const data = await apiPost({ action: 'createSheet', title, rows: [g_table.headers, ...g_table.rows.slice(0, 1000)] });
-    if (data.error) throw new Error(data.error);
-    const url = safeUrl(data.url);
-    if (!url) throw new Error('The server didn’t return a sheet link.');
-    const capped = g_table.rows.length > 1000 ? ' (first 1,000 rows)' : '';
-    setResult('import-result', `Google Sheet created in OTAP Reports${capped}. <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open in Google Sheets ↗</a>`);
-    showToast('Google Sheet created');
-  } catch (err) {
-    setResult('import-result', `<span class="warn-text">${esc(networkMessage(err))}</span>`);
-    showToast('Could not create the Google Sheet', 'error');
-  } finally {
-    setBusy(btn, false);
-  }
+$('library').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  const ok = await copyText(libCopy[+b.dataset.copy]);
+  showToast(ok ? 'Copied' : 'Copy was blocked by the browser', ok ? '' : 'error');
 });
 
 // ═══════════════════════════════════════════════════════════════
 //  BOOT
 // ═══════════════════════════════════════════════════════════════
-resetOsintResults();
-renderQueue();
-updateOsintKeyStatuses();
 const restoredKey = loadPrefs();
-if (restoredKey) doLogin();          // pre-loaded #k= link or remembered device
-else $('key-input').focus();
-console.log('[OTAP] Dashboard Phase 6 ready');
-
+if (restoredKey) doLogin(); else $('key-input').focus();
+console.log('[OTAP] Dashboard Phase 7 ready');
 })();
 </script>
 </body>
